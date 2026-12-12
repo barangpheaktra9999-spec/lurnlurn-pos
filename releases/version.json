@@ -1,0 +1,10 @@
+{
+  "version": "2.1.0",
+  "apkUrl": "https://github.com/barangpheaktra9999-spec/lurnlurn-pos/releases/download/v2.1.0/LurnLurn-POS-2.1.0.apk",
+  "notes": {
+    "en": "New font (Kantumruy Pro), Bluetooth receipt printing with a real invoice, categories, void sales, CSV export, backup restore and in-app updates.",
+    "km": "ពុម្ពអក្សរថ្មី Kantumruy Pro បោះពុម្ពវិក្កយបត្រតាម Bluetooth ប្រភេទទំនិញ លុបចោលការលក់ នាំចេញ CSV ស្តារទិន្នន័យ និងការធ្វើបច្ចុប្បន្នភាពក្នុងកម្មវិធី"
+  },
+  "mandatory": false,
+  "released": "2026-12-12"
+}
