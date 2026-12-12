@@ -105,9 +105,12 @@ function tools(ctx, W) {
 }
 
 // ===================================================================== premium (colour)
+// A formal invoice: brand band, invoice number badge, details card, clean ruled table,
+// totals block, status stamp, signature lines.
 function runPremium(ctx, { sale, rate, shop }, W, logo) {
   const { font, wrap } = tools(ctx, W)
-  const PX = 30
+  const PX = 28
+  const R = W - PX // right edge of content
   ctx.textBaseline = 'top'
   const put = (text, x, y, { size = 14, weight = 400, color = C.ink, align = 'left' } = {}) => {
     font(size, weight)
@@ -116,91 +119,121 @@ function runPremium(ctx, { sale, rate, shop }, W, logo) {
     ctx.fillText(text, x, y)
   }
   const lh = (size) => Math.round(size * 1.5)
+  const hline = (y, color = C.line, width = 1, x1 = PX, x2 = R) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash([])
+    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke()
+  }
 
-  // ---------- header band (height depends on how many address lines there are)
-  const addrLines = shop.address ? wrap(shop.address, W - PX * 2, 13, 400) : []
-  const nameLines = wrap(shop.name, W - PX * 2, 28, 700)
-  const bandH = 26 + 62 + 10 + nameLines.length * lh(28) + addrLines.length * lh(13) + (contactOf(shop) ? lh(13) : 0) + 24
+  // ---------- brand band: logo tile on the left, shop details beside it
+  const LOGO = 56
+  const textX = PX + LOGO + 16
+  const textW = W - textX - PX
+  const nameLines = wrap(shop.name, textW, 22, 700)
+  const addrLines = shop.address ? wrap(shop.address, textW, 12, 400) : []
+  const contact = contactOf(shop)
+  const textH = nameLines.length * lh(22) + addrLines.length * lh(12) + (contact ? lh(12) : 0)
+  const bandH = 24 * 2 + Math.max(LOGO, textH)
   const g = ctx.createLinearGradient(0, 0, W, bandH)
   g.addColorStop(0, C.navy)
   g.addColorStop(1, C.navy2)
   ctx.fillStyle = g
   ctx.fillRect(0, 0, W, bandH)
   ctx.fillStyle = C.gold
-  ctx.fillRect(0, bandH, W, 5)
+  ctx.fillRect(0, bandH, W, 4)
+  const bandMid = bandH / 2
+  rr(ctx, PX, bandMid - LOGO / 2, LOGO, LOGO, 14)
+  ctx.fillStyle = '#ffffff14'
+  ctx.fill()
+  if (logo) ctx.drawImage(logo, PX + 7, bandMid - LOGO / 2 + 7, LOGO - 14, LOGO - 14)
+  let ty = bandMid - textH / 2
+  nameLines.forEach((l) => { put(l, textX, ty, { size: 22, weight: 700, color: '#fff' }); ty += lh(22) })
+  addrLines.forEach((l) => { put(l, textX, ty, { size: 12, color: '#b9c6ea' }); ty += lh(12) })
+  if (contact) put(contact, textX, ty, { size: 12, color: C.gold, weight: 600 })
 
-  let y = 26
-  if (logo) { ctx.drawImage(logo, W / 2 - 31, y, 62, 62) }
-  y += 62 + 10
-  nameLines.forEach((l) => { put(l, W / 2, y, { size: 28, weight: 700, color: '#fff', align: 'center' }); y += lh(28) })
-  addrLines.forEach((l) => { put(l, W / 2, y, { size: 13, color: '#b9c6ea', align: 'center' }); y += lh(13) })
-  if (contactOf(shop)) { put(contactOf(shop), W / 2, y, { size: 13, color: C.gold, weight: 600, align: 'center' }); y += lh(13) }
-  y = bandH + 5 + 26
+  // ---------- title row: INVOICE + number badge
+  let y = bandH + 4 + 24
+  put(bi('វិក្កយបត្រ', 'INVOICE'), PX, y + 2, { size: 22, weight: 700, color: C.navy })
+  const no = invoiceNo(sale)
+  font(15, 700)
+  const bw = ctx.measureText(no).width + 28
+  rr(ctx, R - bw, y, bw, 36, 18)
+  ctx.fillStyle = C.navy
+  ctx.fill()
+  put(no, R - bw / 2, y + 8, { size: 15, weight: 700, color: C.gold, align: 'center' })
+  y += 36 + 16
 
-  // ---------- title + invoice number
-  put(bi('វិក្កយបត្រ', 'INVOICE'), PX, y, { size: 24, weight: 700, color: C.navy })
-  put(invoiceNo(sale), W - PX, y, { size: 24, weight: 700, color: C.gold, align: 'right' })
-  y += lh(24) + 8
-
-  // ---------- meta: date / cashier / payment
+  // ---------- details card
   const d = new Date(sale.createdAt)
   const pay = { khqr: 'KHQR', split: bi('បែងចែក', 'Split'), credit: bi('ជំពាក់', 'Credit') }[sale.method] || bi('សាច់ប្រាក់', 'Cash')
   const meta = [
     [bi('កាលបរិច្ឆេទ', 'Date'), d.toLocaleDateString('en-GB') + '  ' + d.toTimeString().slice(0, 5)],
-    [bi('អ្នកគិតលុយ', 'Cashier'), sale.cashierName || '-'],
     [bi('ការបង់ប្រាក់', 'Payment'), pay],
+    [bi('អ្នកគិតលុយ', 'Cashier'), sale.cashierName || '-'],
+    [bi('អតិថិជន', 'Customer'), sale.customerName || bi('អតិថិជនទូទៅ', 'Walk-in')],
   ]
-  const colW = (W - PX * 2) / 3
+  const cardW = W - PX * 2
+  const colW = cardW / 2
+  const rowH = 54
+  const cardH = rowH * 2 + 8
+  rr(ctx, PX, y, cardW, cardH, 14)
+  ctx.fillStyle = C.zebra
+  ctx.fill()
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  ctx.stroke()
   meta.forEach(([label, value], i) => {
-    const x = PX + colW * i
-    put(label, x, y, { size: 11, color: C.muted })
-    wrap(value, colW - 10, 14, 600).slice(0, 2).forEach((l, k) => put(l, x, y + 18 + k * 20, { size: 14, weight: 600 }))
+    const x = PX + 16 + colW * (i % 2)
+    const my = y + 10 + rowH * Math.floor(i / 2)
+    put(label, x, my, { size: 11, color: C.muted })
+    put(wrap(value, colW - 24, 14, 600)[0], x, my + 20, { size: 14, weight: 600, color: C.navy })
   })
-  y += 18 + 20 + 14
+  y += cardH + 22
 
   // ---------- items table
-  const amountR = W - PX - 12
-  const priceR = amountR - 120
-  const qtyC = priceR - 96
-  const nameX = PX + 12
-  const nameW = qtyC - 34 - nameX
-  rr(ctx, PX, y, W - PX * 2, 48, 10)
-  ctx.fillStyle = C.navy
-  ctx.fill()
-  const hy = y + 6
-  const head = (km, en, x, align, color = '#fff') => {
-    put(km, x, hy, { size: 11, weight: 600, color, align })
-    put(en, x, hy + 18, { size: 12, weight: 700, color, align })
+  const amountR = R - 4
+  const priceR = amountR - 104
+  const qtyC = priceR - 84
+  const noX = PX + 4
+  const nameX = PX + 34
+  const nameW = qtyC - 30 - nameX
+  const head = (km, en, x, align, color = C.navy) => {
+    put(km, x, y, { size: 11, weight: 600, color: C.muted, align })
+    put(en, x, y + 16, { size: 12, weight: 700, color, align })
   }
+  head('ល.រ', '#', noX, 'left')
   head('មុខទំនិញ', 'Item', nameX, 'left')
   head('ចំនួន', 'Qty', qtyC, 'center')
   head('តម្លៃ', 'Price', priceR, 'right')
-  head('ទឹកប្រាក់', 'Amount', amountR, 'right', C.gold)
-  y += 48 + 4
+  head('ទឹកប្រាក់', 'Amount', amountR, 'right')
+  y += 40
+  hline(y, C.navy, 2)
+  y += 2
 
   sale.items.forEach((it, i) => {
     const lines = wrap(it.name, nameW, 15, 600)
     const extra = it.discountCents ? lh(12) : 0
-    const h = lines.length * lh(15) + extra + 14
-    if (i % 2 === 0) { rr(ctx, PX, y, W - PX * 2, h, 8); ctx.fillStyle = C.zebra; ctx.fill() }
-    lines.forEach((l, k) => put(l, nameX, y + 7 + k * lh(15), { size: 15, weight: 600 }))
-    put(String(it.qty), qtyC, y + 7, { size: 15, align: 'center' })
-    put(formatUsd(it.priceCents), priceR, y + 7, { size: 14, color: C.muted, align: 'right' })
-    put(formatUsd(it.priceCents * it.qty), amountR, y + 7, { size: 15, weight: 700, align: 'right' })
+    const h = lines.length * lh(15) + extra + 16
+    const ry = y + 8
+    put(String(i + 1), noX, ry + 1, { size: 13, color: C.muted })
+    lines.forEach((l, k) => put(l, nameX, ry + k * lh(15), { size: 15, weight: 600 }))
+    put(String(it.qty), qtyC, ry, { size: 15, align: 'center' })
+    put(formatUsd(it.priceCents), priceR, ry + 1, { size: 14, color: C.muted, align: 'right' })
+    put(formatUsd(it.priceCents * it.qty), amountR, ry, { size: 15, weight: 700, align: 'right' })
     if (it.discountCents) {
-      put(bi('បញ្ចុះ', 'Discount'), nameX, y + 7 + lines.length * lh(15), { size: 12, color: C.red })
-      put('-' + formatUsd(it.discountCents), amountR, y + 7 + lines.length * lh(15), { size: 12, color: C.red, align: 'right' })
+      put(bi('បញ្ចុះ', 'Discount'), nameX, ry + lines.length * lh(15), { size: 12, color: C.red })
+      put('-' + formatUsd(it.discountCents), amountR, ry + lines.length * lh(15), { size: 12, color: C.red, align: 'right' })
     }
     y += h
+    hline(y, C.line)
   })
-  y += 14
+  y += 16
 
-  // ---------- totals (right) + stamp (left)
+  // ---------- totals (right) + status stamp (left)
   const totalsTop = y
-  const bx = W / 2 - 4
+  const bx = W / 2 - 6
   const row = (label, value, opts = {}) => {
     put(label, bx, y, { size: 13, color: C.muted })
-    put(value, W - PX - 12, y, { size: 14, weight: 600, align: 'right', ...opts })
+    put(value, amountR, y, { size: 14, weight: 600, align: 'right', ...opts })
     y += lh(14)
   }
   const qty = sale.items.reduce((n, i) => n + i.qty, 0)
@@ -211,65 +244,71 @@ function runPremium(ctx, { sale, rate, shop }, W, logo) {
   }
   extraTotals(sale).forEach(([l, v, c]) => row(l, v, c === 'red' ? { color: C.red } : {}))
   y += 6
-  // gold-on-navy TOTAL panel
-  rr(ctx, bx - 12, y, W - PX - bx + 12, 92, 16)
+  // TOTAL panel
+  const panelH = 84
+  rr(ctx, bx - 14, y, R - bx + 14, panelH, 14)
   ctx.fillStyle = C.navy
   ctx.fill()
-  ctx.lineWidth = 2
-  ctx.strokeStyle = C.gold
-  ctx.stroke()
-  put(bi('សរុប', 'TOTAL'), bx, y + 14, { size: 13, weight: 700, color: C.gold })
-  put(formatUsd(sale.totalCents), W - PX - 12, y + 8, { size: 34, weight: 700, color: '#fff', align: 'right' })
-  put(formatRiel(sale.totalCents, rate), W - PX - 12, y + 58, { size: 17, weight: 600, color: C.gold, align: 'right' })
-  y += 92 + 12
+  ctx.fillStyle = C.gold
+  rr(ctx, bx - 14, y + 14, 4, panelH - 28, 2)
+  ctx.fill()
+  put(bi('សរុប', 'TOTAL'), bx, y + 14, { size: 12, weight: 700, color: C.gold })
+  put(formatUsd(sale.totalCents), amountR - 10, y + 8, { size: 32, weight: 700, color: '#fff', align: 'right' })
+  put(formatRiel(sale.totalCents, rate), amountR - 10, y + 52, { size: 16, weight: 600, color: C.gold, align: 'right' })
+  y += panelH + 12
 
   if (sale.method === 'cash') {
     row(bi('ប្រាក់ទទួល', 'Cash received'), formatUsd(sale.cashCents))
     row(bi('ប្រាក់អាប់', 'Change'), formatUsd(sale.changeCents), { color: C.navy2, weight: 700 })
-    put(formatRiel(sale.changeCents, rate), W - PX - 12, y - 2, { size: 12, color: C.muted, align: 'right' })
+    put(formatRiel(sale.changeCents, rate), amountR, y - 2, { size: 12, color: C.muted, align: 'right' })
     y += lh(12)
   }
-  payRows(sale).forEach(([l, v, c]) => row(l, v, c === 'red' ? { color: C.red } : c === 'green' ? { color: C.green } : {}))
+  // customer is already in the details card, so skip it here
+  payRows(sale).filter(([l]) => !l.startsWith('អតិថិជន')).forEach(([l, v, c]) => row(l, v, c === 'red' ? { color: C.red } : c === 'green' ? { color: C.green } : {}))
 
-  // stamp: PAID (green) or VOID (red), slightly rotated, in the empty space left of the totals
+  // stamp: PAID (green) / CREDIT (amber) / VOID (red), left of the totals
   const onCredit = sale.method === 'credit' && (sale.creditCents || 0) - (sale.creditRefunded || 0) > 0
   const stampText = sale.voided ? bi('លុបចោល', 'VOID') : onCredit ? bi('ជំពាក់', 'CREDIT') : bi('បានបង់', 'PAID')
   const stampColor = sale.voided ? C.red : onCredit ? '#c77700' : C.green
   ctx.save()
-  ctx.translate(PX + (bx - PX) / 2 - 6, totalsTop + (y - totalsTop) / 2)
-  ctx.rotate(-0.2)
-  font(24, 700)
-  const sw = Math.min(ctx.measureText(stampText).width + 36, bx - PX - 10)
-  ctx.globalAlpha = 0.85
+  ctx.translate(PX + (bx - 14 - PX) / 2, totalsTop + (y - totalsTop) / 2)
+  ctx.rotate(-0.18)
+  font(22, 700)
+  const sw = Math.min(ctx.measureText(stampText).width + 32, bx - 14 - PX - 6)
+  ctx.globalAlpha = 0.8
   ctx.lineWidth = 3
   ctx.strokeStyle = stampColor
-  rr(ctx, -sw / 2, -24, sw, 48, 10)
+  rr(ctx, -sw / 2, -22, sw, 44, 10)
   ctx.stroke()
   ctx.fillStyle = stampColor
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(stampText, 0, 1, sw - 16)
+  ctx.fillText(stampText, 0, 1, sw - 14)
   ctx.restore()
   ctx.textBaseline = 'top'
 
-  // ---------- footer
-  y += 14
-  ctx.strokeStyle = C.gold
-  ctx.lineWidth = 1.5
-  ctx.setLineDash([2, 5])
-  ctx.beginPath(); ctx.moveTo(PX, y); ctx.lineTo(W - PX, y); ctx.stroke()
-  ctx.setLineDash([])
-  y += 16
-  wrap(shop.footer || bi('អរគុណ សូមអញ្ជើញមកម្តងទៀត', 'Thank you, please come again'), W - PX * 2, 16, 600).forEach((l) => {
-    put(l, W / 2, y, { size: 16, weight: 600, color: C.navy, align: 'center' }); y += lh(16)
+  // ---------- signature lines
+  y += 34
+  const sigW = (W - PX * 2 - 40) / 2
+  ;[[PX, bi('អ្នកលក់', 'Seller')], [PX + sigW + 40, bi('អ្នកទិញ', 'Customer')]].forEach(([x, label]) => {
+    hline(y, C.muted, 1, x, x + sigW)
+    put(label, x + sigW / 2, y + 6, { size: 11, color: C.muted, align: 'center' })
   })
-  y += 4
+  y += 6 + lh(11) + 14
+
+  // ---------- footer
+  hline(y, C.gold, 1.5)
+  y += 16
+  wrap(shop.footer || bi('អរគុណ សូមអញ្ជើញមកម្តងទៀត', 'Thank you, please come again'), W - PX * 2, 15, 600).forEach((l) => {
+    put(l, W / 2, y, { size: 15, weight: 600, color: C.navy, align: 'center' }); y += lh(15)
+  })
+  y += 2
   put(`1 USD = ${Number(rate).toLocaleString('en-US')} ៛`, W / 2, y, { size: 11, color: C.muted, align: 'center' })
-  y += lh(11) + 10
+  y += lh(11) + 12
   ctx.fillStyle = C.navy
-  ctx.fillRect(0, y, W, 34)
-  put('LurnLurn POS', W / 2, y + 8, { size: 12, weight: 600, color: C.gold, align: 'center' })
-  return y + 34
+  ctx.fillRect(0, y, W, 30)
+  put('LurnLurn POS', W / 2, y + 7, { size: 11, weight: 600, color: C.gold, align: 'center' })
+  return y + 30
 }
 
 // ===================================================================== thermal (black & white)

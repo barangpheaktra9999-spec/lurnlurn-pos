@@ -1,3 +1,4 @@
+import { askPrompt } from '../utils/dialog'
 import { useMemo, useState } from 'react'
 import { useT } from '../i18n'
 import { formatUsd, formatRiel } from '../utils/money'
@@ -96,7 +97,9 @@ export default function SellScreen({ products, cart, settings, user, shift, shif
   // put the current cart aside (it can be recalled later)
   async function hold() {
     if (!cart.lines.length) return
-    await holdsApi.saveHold({ ...cart.snapshot(), label: window.prompt(t('holdLabel'), '') || '' })
+    const label = await askPrompt(t('holdLabel'), '')
+    if (label === null) return
+    await holdsApi.saveHold({ ...cart.snapshot(), label })
     cart.clear()
     flash(t('held'))
   }

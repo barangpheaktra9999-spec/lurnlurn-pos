@@ -1,3 +1,4 @@
+import { askConfirm } from '../utils/dialog'
 import { useState } from 'react'
 import { useT } from '../i18n'
 import { formatUsd, parseCents, centsToInput } from '../utils/money'
@@ -29,7 +30,7 @@ function CustomerSheet({ customer, user, api, onClose }) {
   }
   async function remove() {
     try {
-      if (window.confirm(t('confirmDeleteCustomer'))) { await api.removeCustomer(customer.id, user); onClose() }
+      if (await askConfirm(t('confirmDeleteCustomer'), { danger: true, okKey: 'delete' })) { await api.removeCustomer(customer.id, user); onClose() }
     } catch { setErr(t('customerOwes')) }
   }
 

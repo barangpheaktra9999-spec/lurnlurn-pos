@@ -1,3 +1,4 @@
+import { useBackLayer } from '../hooks/useBackLayer'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import Icon from './Icon'
 import { useT } from '../i18n'
@@ -9,6 +10,7 @@ const PAD = 8 // space around the highlighted element
 // Animated coach tour: a spotlight glides from one real button to the next and a card explains it.
 // Steps that point at something not on screen (e.g. no shift open yet) show as a centred card instead.
 export default function Tour({ isOwner, goTab, onClose }) {
+  useBackLayer(true, () => (onClose(), true))
   const { t } = useT()
   const [i, setI] = useState(0)
   const [rect, setRect] = useState(null) // spotlight box (null = centred card)

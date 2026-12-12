@@ -1,3 +1,4 @@
+import { askConfirm } from '../utils/dialog'
 import { useEffect, useRef, useState } from 'react'
 import RefundModal from './RefundModal'
 import { downloadImage, shareImage, savePdf } from '../utils/fileShare'
@@ -72,7 +73,7 @@ export default function ReceiptModal({ sale, rate, shop, settings, onVoid, onRef
       )}
       {refunding && <RefundModal sale={sale} onRefund={onRefund} onClose={() => setRefunding(false)} />}
       {onVoid && !sale.voided && (
-        <button className="btn danger wide" onClick={() => window.confirm(t('voidConfirm')) && onVoid(sale)}>{t('voidSale')}</button>
+        <button className="btn danger wide" onClick={async () => (await askConfirm(t('voidConfirm'), { danger: true, okKey: 'voidSale' })) && onVoid(sale)}>{t('voidSale')}</button>
       )}
       <button className="btn ghost wide" onClick={onClose}>{t('close')}</button>
     </Modal>

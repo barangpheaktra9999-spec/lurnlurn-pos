@@ -1,3 +1,4 @@
+import { askConfirm } from '../utils/dialog'
 import Modal from './Modal'
 import Icon from './Icon'
 import EmptyState from './EmptyState'
@@ -25,7 +26,7 @@ export default function HoldsModal({ holds, cartEmpty, onRecall, onRemove, onClo
                 <p>{qty} {t('itemsCount')} · {formatUsd(total)}</p>
                 <div className="msg-actions">
                   <button className="chipbtn" disabled={!cartEmpty} onClick={() => onRecall(h)}>{t('recall')}</button>
-                  <button className="chipbtn" onClick={() => window.confirm(t('removeHoldConfirm')) && onRemove(h.id)}>{t('remove')}</button>
+                  <button className="chipbtn" onClick={async () => (await askConfirm(t('removeHoldConfirm'), { danger: true, okKey: 'remove' })) && onRemove(h.id)}>{t('remove')}</button>
                 </div>
               </div>
             </div>

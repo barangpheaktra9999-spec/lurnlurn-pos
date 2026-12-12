@@ -20,6 +20,8 @@ import BillingBanner from './components/BillingBanner'
 import NotificationsModal from './components/NotificationsModal'
 import UpdateBanner from './components/UpdateBanner'
 import UpdateModal from './components/UpdateModal'
+import { useBackLayer } from './hooks/useBackLayer'
+import DialogHost from './components/DialogHost'
 import TabBar from './components/TabBar'
 import Logo from './components/Logo'
 import Icon from './components/Icon'
@@ -32,6 +34,7 @@ import { SetupScreen, LoginScreen } from './screens/AuthScreens'
 
 export default function App() {
   const [tab, setTab] = useState('sell')
+  useBackLayer(tab !== 'sell', () => setTab('sell')) // phone back: return to Sell before leaving the app
   const { settings, setSetting } = useSettings()
   const auth = useAuth()
   const { products, ...productActions } = useProducts()
@@ -148,6 +151,7 @@ export default function App() {
   const titles = { sell: 'appSell', products: 'appProducts', customers: 'appCustomers', sales: 'appSales', settings: 'appSettings' }
   return (
     <LangContext.Provider value={{ lang, t }}>
+      <DialogHost />
       <div className={'phone' + (settings.bigText ? ' big' : '')} lang={lang}>
         {!online && <div className="banner off" role="status">{t('statusOffline')}</div>}
         <header className={'top' + (auth.user ? '' : ' bare') + (online ? ' safe' : '')}>

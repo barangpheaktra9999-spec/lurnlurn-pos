@@ -96,6 +96,7 @@ export default {
   recall: 'Recall',
   remove: 'Remove',
   removeHoldConfirm: 'Remove this held bill?',
+  monthNames: 'January,February,March,April,May,June,July,August,September,October,November,December', dayLetters: 'S,M,T,W,T,F,S', pickDate: 'Pick a date', prevMonth: 'Previous month', nextMonth: 'Next month',
   holdLabel: 'Name this bill (optional)',
   held: 'Bill put on hold',
   quickSell: 'Quick item',

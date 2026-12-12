@@ -1,3 +1,6 @@
+import { internalCode } from '../utils/barcode'
+import DatePicker from './DatePicker'
+import { askConfirm } from '../utils/dialog'
 import { useState } from 'react'
 import Modal from './Modal'
 import BarcodeScanner from './BarcodeScanner'
@@ -95,12 +98,15 @@ export default function ProductForm({ product, categories = [], onSave, onDelete
       <label htmlFor="pbar">{t('barcode')}</label>
       <div className="row">
         <input id="pbar" className="field" value={barcode} onChange={(e) => setBarcode(e.target.value)} />
-        <button className="btn ghost" style={{ flex: 0.5 }} onClick={() => setScanning(true)}><Icon name="scan" size={20} /> {t('scan')}</button>
+        <button type="button" className="btn ghost" style={{ flex: 0.5 }} onClick={() => setScanning(true)}><Icon name="scan" size={20} /> {t('scan')}</button>
+      </div>
+      <div className="row" style={{ marginTop: 8 }}>
+        <button type="button" className="btn ghost wide" onClick={() => setBarcode(internalCode(Date.now() % 1e10))}><Icon name="tag" size={18} /> {t('makeCode')}</button>
       </div>
       <label htmlFor="pcost">{t('costPrice')}</label>
       <input id="pcost" className="field" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
       <label htmlFor="pexp">{t('expiry')}</label>
-      <input id="pexp" className="field" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+      <DatePicker id="pexp" value={expiresAt} onChange={setExpiresAt} />
       <label htmlFor="psup">{t('supplier')}</label>
       <input id="psup" className="field" maxLength={60} value={supplier} onChange={(e) => setSupplier(e.target.value)} />
       <label>{t('options')}</label>
@@ -127,7 +133,7 @@ export default function ProductForm({ product, categories = [], onSave, onDelete
       {invalid && <p className="err">{t('invalidInput')}</p>}
       <div className="row" style={{ marginTop: 16 }}>
         {product ? (
-          <button className="btn danger" onClick={() => window.confirm(t('confirmDelete')) && onDelete()}>{t('delete')}</button>
+          <button className="btn danger" onClick={async () => (await askConfirm(t('confirmDelete'), { danger: true, okKey: 'delete' })) && onDelete()}>{t('delete')}</button>
         ) : (
           <button className="btn ghost" onClick={onClose}>{t('cancel')}</button>
         )}

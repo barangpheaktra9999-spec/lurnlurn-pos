@@ -1,9 +1,9 @@
 {
-  "version": "2.2.1",
-  "apkUrl": "https://github.com/barangpheaktra9999-spec/lurnlurn-pos/releases/download/v2.2.1/LurnLurn-POS-2.2.1.apk",
+  "version": "2.2.2",
+  "apkUrl": "https://github.com/barangpheaktra9999-spec/lurnlurn-pos/releases/download/v2.2.2/LurnLurn-POS-2.2.2.apk",
   "notes": {
-    "en": "Animated step-by-step guide, working Share/Download/PDF on Android, colour invoice vs black & white print mode, customer address & note, modern top bar.",
-    "km": "ការណែនាំមានចលនាជាជំហានៗ ប៊ូតុងចែករំលែក/ទាញយក/PDF ដំណើរការលើ Android វិក្កយបត្រពណ៌ និងខ្មៅស សម្រាប់បោះពុម្ព អាសយដ្ឋាន និងកំណត់ចំណាំអតិថិជន និងរបារខាងលើទំនើបជាងមុន។"
+    "en": "Phone back button now closes dialogs and goes back to Sell instead of leaving the app. New Khmer calendar and confirm dialogs. Make-barcode button when adding a product. More professional colour invoice. Fixed the shift-closed summary layout.",
+    "km": "ប៊ូតុងថយក្រោយលែងចេញពីកម្មវិធី គឺបិទប្រអប់ ឬត្រឡប់ទៅផ្ទាំងលក់។ ប្រតិទិន និងប្រអប់បញ្ជាក់ថ្មីជាភាសាខ្មែរ។ ប៊ូតុងបង្កើតបាកូដពេលបន្ថែមទំនិញ។ វិក្កយបត្រពណ៌ទំនើបជាងមុន។ កែប្លង់ផ្ទាំងបិទវេន។"
   },
   "mandatory": false,
   "released": "2026-12-12"

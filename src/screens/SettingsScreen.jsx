@@ -1,3 +1,4 @@
+import { askConfirm } from '../utils/dialog'
 import { useState } from 'react'
 import { useT } from '../i18n'
 import Icon from '../components/Icon'
@@ -195,7 +196,7 @@ function BackupPanel({ data }) {
       if (file.size > 60 * 1024 * 1024) throw new Error('too big')
       const json = JSON.parse(await file.text())
       validateBackup(json) // reject a bad file BEFORE asking the owner to confirm
-      if (!window.confirm(t('restoreConfirm'))) return
+      if (!(await askConfirm(t('restoreConfirm'), { danger: true }))) return
       const r = await data.restoreAll(json)
       say(`${t('restored')}: ${r.products} ${t('tabProducts')}, ${r.sales} ${t('salesIn')}`)
     } catch (err) {
