@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { canPrintBluetooth, printSale, printCanvas, printErrorKey } from '../utils/printer'
+import { canPrintBluetooth, printSale, printCanvas, printStickers, printErrorKey } from '../utils/printer'
 
 // Prints a sale on the saved Bluetooth printer.
 // state: 'idle' | 'printing' | 'ok' | 'error' | 'setup' (no printer chosen) | 'unsupported' (browser)
@@ -41,5 +41,20 @@ export function usePrinterRaw(settings) {
       return false
     }
   }, [settings.printerAddress])
-  return { ...state, printCanvas: print }
+  // many stickers in one job
+  const printMany = useCallback(async (canvases) => {
+    if (!canPrintBluetooth()) { setState({ status: 'unsupported', errKey: '' }); return false }
+    if (!settings.printerAddress) { setState({ status: 'setup', errKey: '' }); return false }
+    setState({ status: 'printing', errKey: '' })
+    try {
+      await printStickers(canvases, settings.printerAddress)
+      setState({ status: 'ok', errKey: '' })
+      return true
+    } catch (e) {
+      console.error(e)
+      setState({ status: 'error', errKey: printErrorKey(e) })
+      return false
+    }
+  }, [settings.printerAddress])
+  return { ...state, printCanvas: print, printMany }
 }

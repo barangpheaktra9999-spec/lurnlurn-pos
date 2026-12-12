@@ -567,3 +567,12 @@ a.btn { text-decoration: none; color: var(--on-primary); }
 .cal-day.sel { background: var(--primary); color: var(--on-primary); }
 .cal .row { margin-top: 10px; }
 .cal .btn { font-size: .9em; padding-inline: 6px; }
+
+/* Sticker maker */
+.sticker-list { max-height: 34vh; overflow-y: auto; margin: 8px 0; }
+.sticker-row { margin-bottom: 6px; padding: 8px 12px; }
+.stepper { display: flex; align-items: center; gap: 4px; }
+.stepper button { width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--ghost); color: var(--ink); font-size: 1.3em; font-weight: 700; }
+.stepper span { min-width: 30px; text-align: center; font-weight: 800; }
+.sticker-prev { display: flex; justify-content: center; padding: 10px; background: var(--card-2); border-radius: 14px; margin-bottom: 10px; }
+.sticker-prev canvas { background: #fff; border: 1px dashed var(--field-line); max-width: 210px; }

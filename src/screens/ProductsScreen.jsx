@@ -6,7 +6,7 @@ import { Avatar } from '../components/Avatar'
 import EmptyState from '../components/EmptyState'
 import ProductForm from '../components/ProductForm'
 import ImportModal from '../components/ImportModal'
-import LabelModal from '../components/LabelModal'
+import StickerModal from '../components/StickerModal'
 import RestockModal from '../components/RestockModal'
 import StockToolsModal from '../components/StockToolsModal'
 import { expiryState } from '../utils/expiry'
@@ -15,7 +15,7 @@ export default function ProductsScreen({ products, settings, actions, user }) {
   const { t } = useT()
   const [form, setForm] = useState(null) // null = closed, {} = add, product = edit
   const [query, setQuery] = useState('')
-  const [tool, setTool] = useState(null) // 'import' | 'stock' | 'label' | 'restock'
+  const [tool, setTool] = useState(null) // 'import' | 'stock' | 'stickers' | 'restock'
 
   async function save(data) {
     if (form.id) await actions.updateProduct(form.id, data)
@@ -45,6 +45,7 @@ export default function ProductsScreen({ products, settings, actions, user }) {
       )}
       <div className="metabar">
         <button className="pill" onClick={() => setTool('import')}><Icon name="download" size={14} /> {t('importCsv')}</button>
+        {products.length > 0 && <button className="pill" onClick={() => setTool('stickers')}><Icon name="tag" size={14} /> {t('stickers')}</button>}
       </div>
       <div className="screen-body pad">
         {products.length === 0 && (
@@ -79,15 +80,15 @@ export default function ProductsScreen({ products, settings, actions, user }) {
       {form && (
         <ProductForm
           product={form.id ? form : null} categories={categories} onSave={save} onDelete={remove} onClose={() => setForm(null)}
-          onLabel={() => setTool('label')} onRestock={() => setTool('restock')}
+          onRestock={() => setTool('restock')}
         />
       )}
       {tool === 'import' && <ImportModal products={products} onImport={(list) => actions.importProducts(list, user)} onClose={() => setTool(null)} />}
       {tool === 'stock' && <StockToolsModal products={products} settings={settings} onClose={() => setTool(null)} />}
-      {tool === 'label' && form?.id && (
-        <LabelModal
-          product={form} settings={settings} onClose={() => setTool(null)}
-          onMakeCode={async (code) => { await actions.updateProduct(form.id, { ...form, barcode: code }); setForm({ ...form, barcode: code }) }}
+      {tool === 'stickers' && (
+        <StickerModal
+          products={products} settings={settings} onClose={() => setTool(null)}
+          onAssignCodes={async (list) => { for (const { id, code } of list) { const p = products.find((x) => x.id === id); await actions.updateProduct(id, { ...p, barcode: code }) } }}
         />
       )}
       {tool === 'restock' && form?.id && <RestockModal product={form} onSave={(r) => actions.restock(r, user)} onClose={() => { setTool(null); setForm(null) }} />}

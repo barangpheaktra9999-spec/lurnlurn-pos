@@ -29,49 +29,73 @@ const PATTERNS = [
   '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
 ]
 
-// Code 128 set B (printable ASCII 32-126). Returns an array of booleans: true = black module.
+// Code 128. Starts in set C (two digits per symbol, much narrower) when the text begins with 4+ digits,
+// then switches to set B for the rest. Returns an array of booleans: true = black module.
 export function code128Modules(text) {
   const s = String(text)
   if (!s.length || s.length > 40) throw new Error('bad length')
-  const codes = [104] // start B
-  let check = 104
-  for (let i = 0; i < s.length; i++) {
+  const lead = (s.match(/^\d+/) || [''])[0].length
+  const pairs = lead >= 4 ? Math.floor(lead / 2) : 0
+  const codes = []
+  let i = 0
+  if (pairs) {
+    codes.push(105) // start C
+    for (; i < pairs * 2; i += 2) codes.push(Number(s.slice(i, i + 2)))
+    if (i < s.length) codes.push(100) // switch to set B
+  } else codes.push(104) // start B
+  for (; i < s.length; i++) {
     const c = s.charCodeAt(i) - 32
     if (c < 0 || c > 94) throw new Error('unsupported character')
     codes.push(c)
-    check += c * (i + 1)
   }
+  let check = codes[0]
+  for (let k = 1; k < codes.length; k++) check += codes[k] * k
   codes.push(check % 103, 106)
   const out = []
   codes.forEach((v) => {
-    ;[...PATTERNS[v]].forEach((w, i) => { for (let k = 0; k < Number(w); k++) out.push(i % 2 === 0) })
+    ;[...PATTERNS[v]].forEach((w, k) => { for (let n = 0; n < Number(w); n++) out.push(k % 2 === 0) })
   })
   return out
 }
 
-// Draws a product label: name, price, bars, readable code. width = dots (384 = 58 mm paper).
-export function drawLabel(canvas, { name, priceText, code }, width = 384) {
+// Sticker sizes in printer dots (203 dpi = 8 dots per mm). Width is capped to the paper width.
+export const STICKER_SIZES = {
+  '30x20': { w: 240, h: 160 },
+  '40x30': { w: 320, h: 240 },
+  '50x30': { w: 384, h: 240 },
+  '58x40': { w: 384, h: 320 },
+}
+
+// One product sticker: name, price and a Code 128 barcode with its number, sized to fit w x h dots.
+export function drawSticker(canvas, { name, priceText, code }, { w, h }) {
   const mods = code128Modules(code)
+  const pad = Math.round(w * 0.04)
   const quiet = 10
-  const unit = Math.max(1, Math.floor((width - 24 - quiet * 2) / mods.length))
+  const unit = Math.max(1, Math.floor((w - pad * 2 - quiet * 2) / mods.length))
   const barsW = mods.length * unit
-  const H = 150
-  canvas.width = width
-  canvas.height = H
+  canvas.width = w
+  canvas.height = h
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#fff'
-  ctx.fillRect(0, 0, width, H)
+  ctx.fillRect(0, 0, w, h)
   ctx.fillStyle = '#000'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
-  ctx.font = '700 20px "Kantumruy Pro", system-ui, sans-serif'
+  const FONT = '"Kantumruy Pro", "Noto Sans Khmer", system-ui, sans-serif'
+  const nameSize = Math.round(h * 0.13)
+  const priceSize = Math.round(h * 0.2)
+  const codeSize = Math.round(h * 0.09)
+  ctx.font = `700 ${nameSize}px ${FONT}`
   let label = name
-  while (label.length > 1 && ctx.measureText(label).width > width - 24) label = label.slice(0, -1)
-  ctx.fillText(label === name ? label : label + '…', width / 2, 8)
-  ctx.font = '700 18px "Kantumruy Pro", system-ui, sans-serif'
-  ctx.fillText(priceText, width / 2, 34)
-  const x0 = Math.round((width - barsW) / 2)
-  mods.forEach((on, i) => { if (on) ctx.fillRect(x0 + i * unit, 62, unit, 56) })
-  ctx.font = '14px "Kantumruy Pro", system-ui, sans-serif'
-  ctx.fillText(code, width / 2, 122)
+  while (label.length > 1 && ctx.measureText(label).width > w - pad * 2) label = label.slice(0, -1)
+  ctx.fillText(label === name ? label : label + '\u2026', w / 2, pad * 0.6)
+  let y = pad * 0.6 + nameSize * 1.35
+  ctx.font = `700 ${priceSize}px ${FONT}`
+  ctx.fillText(priceText, w / 2, y)
+  y += priceSize * 1.25
+  const barsH = Math.max(20, h - y - codeSize * 1.5 - pad * 0.5)
+  const x0 = Math.round((w - barsW) / 2)
+  mods.forEach((on, i) => { if (on) ctx.fillRect(x0 + i * unit, y, unit, barsH) })
+  ctx.font = `${codeSize}px ${FONT}`
+  ctx.fillText(code, w / 2, y + barsH + 3)
 }

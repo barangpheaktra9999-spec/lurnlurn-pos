@@ -32,6 +32,15 @@ export async function printCanvas(canvas, address) {
   await BtPrinter.print({ address, data: toBase64(rasterToEscPos(img)) })
 }
 
+// Sends many sticker canvases as ONE job (each ends with a form feed to the next sticker).
+export async function printStickers(canvases, address) {
+  const parts = canvases.map((c) => rasterToEscPos(c.getContext('2d').getImageData(0, 0, c.width, c.height), { label: true }))
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+  let at = 0
+  parts.forEach((p) => { all.set(p, at); at += p.length })
+  await BtPrinter.print({ address, data: toBase64(all) })
+}
+
 // Short, friendly error key for the UI (see i18n printErr*).
 export function printErrorKey(e) {
   const m = String(e?.message || e || '')

@@ -97,6 +97,7 @@ export default {
   remove: 'Remove',
   removeHoldConfirm: 'Remove this held bill?',
   monthNames: 'January,February,March,April,May,June,July,August,September,October,November,December', dayLetters: 'S,M,T,W,T,F,S', pickDate: 'Pick a date', prevMonth: 'Previous month', nextMonth: 'Next month',
+  stickers: 'Stickers', stickersTitle: 'Print stickers', stickersHint: 'Pick products and how many stickers you want. They print on a Bluetooth sticker printer. Products without a barcode get one automatically.', stickerSize: 'Sticker size', stickerPreview: 'Preview', stickerAll: 'All products', stickerPrint: 'Print stickers',
   holdLabel: 'Name this bill (optional)',
   held: 'Bill put on hold',
   quickSell: 'Quick item',

@@ -1,4 +1,3 @@
-import { internalCode } from '../utils/barcode'
 import DatePicker from './DatePicker'
 import { askConfirm } from '../utils/dialog'
 import { useState } from 'react'
@@ -13,7 +12,7 @@ import { resizeToSquare } from '../utils/image'
 import { parseChoices, choicesToText } from '../utils/options'
 
 // Add (product = null) or edit a product.
-export default function ProductForm({ product, categories = [], onSave, onDelete, onClose, onLabel, onRestock }) {
+export default function ProductForm({ product, categories = [], onSave, onDelete, onClose, onRestock }) {
   const { t } = useT()
   const [name, setName] = useState(product?.name ?? '')
   const [price, setPrice] = useState(product ? centsToInput(product.priceCents) : '')
@@ -100,9 +99,6 @@ export default function ProductForm({ product, categories = [], onSave, onDelete
         <input id="pbar" className="field" value={barcode} onChange={(e) => setBarcode(e.target.value)} />
         <button type="button" className="btn ghost" style={{ flex: 0.5 }} onClick={() => setScanning(true)}><Icon name="scan" size={20} /> {t('scan')}</button>
       </div>
-      <div className="row" style={{ marginTop: 8 }}>
-        <button type="button" className="btn ghost wide" onClick={() => setBarcode(internalCode(Date.now() % 1e10))}><Icon name="tag" size={18} /> {t('makeCode')}</button>
-      </div>
       <label htmlFor="pcost">{t('costPrice')}</label>
       <input id="pcost" className="field" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
       <label htmlFor="pexp">{t('expiry')}</label>
@@ -127,7 +123,6 @@ export default function ProductForm({ product, categories = [], onSave, onDelete
       {product && (
         <div className="row" style={{ marginTop: 8 }}>
           <button type="button" className="btn ghost" onClick={onRestock}><Icon name="box" size={18} /> {t('restock')}</button>
-          <button type="button" className="btn ghost" onClick={onLabel}><Icon name="tag" size={18} /> {t('labels')}</button>
         </div>
       )}
       {invalid && <p className="err">{t('invalidInput')}</p>}

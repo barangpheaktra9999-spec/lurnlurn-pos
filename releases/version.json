@@ -1,9 +1,9 @@
 {
-  "version": "2.2.2",
-  "apkUrl": "https://github.com/barangpheaktra9999-spec/lurnlurn-pos/releases/download/v2.2.2/LurnLurn-POS-2.2.2.apk",
+  "version": "2.2.3",
+  "apkUrl": "https://github.com/barangpheaktra9999-spec/lurnlurn-pos/releases/download/v2.2.3/LurnLurn-POS-2.2.3.apk",
   "notes": {
-    "en": "Phone back button now closes dialogs and goes back to Sell instead of leaving the app. New Khmer calendar and confirm dialogs. Make-barcode button when adding a product. More professional colour invoice. Fixed the shift-closed summary layout.",
-    "km": "ប៊ូតុងថយក្រោយលែងចេញពីកម្មវិធី គឺបិទប្រអប់ ឬត្រឡប់ទៅផ្ទាំងលក់។ ប្រតិទិន និងប្រអប់បញ្ជាក់ថ្មីជាភាសាខ្មែរ។ ប៊ូតុងបង្កើតបាកូដពេលបន្ថែមទំនិញ។ វិក្កយបត្រពណ៌ទំនើបជាងមុន។ កែប្លង់ផ្ទាំងបិទវេន។"
+    "en": "New Stickers tool in Products: pick products and copies, choose sticker size, print name, price and barcode on a Bluetooth sticker printer. Removed the old label button.",
+    "km": "ឧបករណ៍ស្ទីគ័រថ្មីក្នុងផ្ទាំងផលិតផល៖ ជ្រើសទំនិញ និងចំនួន ជ្រើសទំហំ ហើយបោះពុម្ពឈ្មោះ តម្លៃ និងបាកូដលើម៉ាស៊ីនស្ទីគ័រ Bluetooth។ ដកប៊ូតុងស្លាកចាស់ចេញ។"
   },
   "mandatory": false,
   "released": "2026-12-12"

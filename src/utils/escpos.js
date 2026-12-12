@@ -8,7 +8,7 @@ const BAND = 96 // rows per raster block: small blocks are safer for cheap print
 
 // imageData: { width, height, data } as returned by canvas getImageData (RGBA).
 // Returns a Uint8Array to send to the printer.
-export function rasterToEscPos({ width, height, data }, { threshold = 170, feed = 4, cut = true } = {}) {
+export function rasterToEscPos({ width, height, data }, { threshold = 170, feed = 4, cut = true, label = false } = {}) {
   const bytesPerRow = Math.ceil(width / 8)
   const out = [ESC, 0x40] // ESC @  = reset printer
 
@@ -32,6 +32,10 @@ export function rasterToEscPos({ width, height, data }, { threshold = 170, feed 
         out.push(byte)
       }
     }
+  }
+  if (label) {
+    out.push(0x0c) // FF = advance to the next sticker gap (label printers)
+    return Uint8Array.from(out)
   }
   out.push(ESC, 0x64, feed) // ESC d n = feed n lines
   if (cut) out.push(GS, 0x56, 0x42, 0) // partial cut (printers without a cutter ignore it)
