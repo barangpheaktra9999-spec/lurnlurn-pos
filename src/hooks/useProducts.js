@@ -10,5 +10,7 @@ export function useProducts() {
     addProduct: repo.addProduct,
     updateProduct: repo.updateProduct,
     removeProduct: repo.deleteProduct,
+    restock: repo.restock,
+    importProducts: repo.importProducts,
   }
 }

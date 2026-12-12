@@ -4,6 +4,9 @@ import Icon from '../components/Icon'
 import Toggle from '../components/Toggle'
 import { Avatar } from '../components/Avatar'
 import UpdateModal from '../components/UpdateModal'
+import AccountPanel from '../components/AccountPanel'
+import { useAudit } from '../hooks/useAudit'
+import { playSuccess } from '../utils/sound'
 import { canPrintBluetooth, listPrinters, printSale, printErrorKey } from '../utils/printer'
 import { APP_VERSION } from '../utils/update'
 import { salesToCsv } from '../utils/csv'
@@ -152,6 +155,23 @@ function PrinterPanel({ settings, setSetting }) {
 }
 
 // Export JSON / CSV and restore from a backup file (owner only).
+// Activity log: who voided, refunded, restocked, imported… (newest first)
+function AuditPanel() {
+  const { t } = useT()
+  const rows = useAudit()
+  return (
+    <div className="group pad-in">
+      {rows.length === 0 && <p className="muted">{t('noAudit')}</p>}
+      {rows.slice(0, 40).map((r) => (
+        <div className="txrow" key={r.id}>
+          <span>{r.action} <em className="muted">{r.detail}</em></span>
+          <small className="muted">{r.by} · {new Date(r.createdAt).toLocaleString('en-GB', { hour12: false }).slice(0, 17)}</small>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function BackupPanel({ data }) {
   const { t } = useT()
   const [msg, setMsg] = useState('')
@@ -229,7 +249,7 @@ function UpdatePanel({ update, settings, setSetting, isOwner }) {
   )
 }
 
-export default function SettingsScreen({ settings, setSetting, auth, data, update }) {
+export default function SettingsScreen({ settings, setSetting, onTour, auth, data, update, accountApi }) {
   const { t } = useT()
   const [msg, setMsg] = useState('')
   const posInt = (v) => (/^\d{1,7}$/.test(v.trim()) && parseInt(v, 10) > 0 ? parseInt(v, 10) : null)
@@ -253,10 +273,23 @@ export default function SettingsScreen({ settings, setSetting, auth, data, updat
         <button className="btn ghost sm" onClick={auth.logout}><Icon name="logout" size={18} /> {t('logout')}</button>
       </div>
 
+      {auth.isOwner && (
+        <>
+          <h3 className="group-title">{t('account')}</h3>
+          <AccountPanel accountApi={accountApi} />
+        </>
+      )}
+
       <h3 className="group-title">{t('appearance')}</h3>
       <div className="group">
         <Row icon={settings.theme === 'dark' ? 'moon' : 'sun'} label={t('darkMode')}>
           <Toggle on={settings.theme === 'dark'} label={t('darkMode')} onChange={(on) => setSetting('theme', on ? 'dark' : 'light')} />
+        </Row>
+        <Row icon="bolt" label={t('soundOn')}>
+          <Toggle on={settings.sound} label={t('soundOn')} onChange={(on) => { setSetting('sound', on); if (on) playSuccess() }} />
+        </Row>
+        <Row icon="type" label={t('khmerDigits')}>
+          <Toggle on={settings.khmerDigits} label={t('khmerDigits')} onChange={(on) => setSetting('khmerDigits', on)} />
         </Row>
         <Row icon="type" label={t('bigText')}>
           <Toggle on={settings.bigText} label={t('bigText')} onChange={(on) => setSetting('bigText', on)} />
@@ -284,6 +317,53 @@ export default function SettingsScreen({ settings, setSetting, auth, data, updat
             <Field label={t('shopPhone')} value={settings.shopPhone} onSave={(v) => setSetting('shopPhone', v)} inputMode="tel" />
             <Field label={t('receiptFooter')} value={settings.receiptFooter} onSave={(v) => setSetting('receiptFooter', v)} />
           </div>
+
+          <h3 className="group-title">{t('tax')}</h3>
+          <div className="group pad-in">
+            <div className="frow">
+              <label>{t('vat')}</label>
+              <div className="seg mini">
+                {[['off', t('vatOff')], ['add', t('vatAdd')], ['included', t('vatInc')]].map(([k, l]) => (
+                  <button key={k} className={settings.vatMode === k ? 'on' : ''} onClick={() => setSetting('vatMode', k)}>{l}</button>
+                ))}
+              </div>
+            </div>
+            {settings.vatMode !== 'off' && (
+              <>
+                <Field label={t('vatPercent')} value={settings.vatPercent} onSave={(v) => setSetting('vatPercent', v)} parse={(v) => (/^\d{1,2}$/.test(v.trim()) ? parseInt(v, 10) : null)} inputMode="numeric" />
+                <Field label={t('vatNumber')} value={settings.vatNumber} onSave={(v) => setSetting('vatNumber', v)} />
+              </>
+            )}
+          </div>
+
+          <h3 className="group-title">{t('loyalty')}</h3>
+          <div className="group">
+            <Row icon="crown" label={t('loyaltyOn')}>
+              <Toggle on={settings.loyaltyOn} label={t('loyaltyOn')} onChange={(on) => setSetting('loyaltyOn', on)} />
+            </Row>
+          </div>
+          {settings.loyaltyOn && (
+            <div className="group pad-in">
+              <Field label={t('pointsPerDollar')} value={settings.pointsPerDollar} onSave={(v) => setSetting('pointsPerDollar', v)} parse={nonNeg} inputMode="numeric" />
+              <Field label={t('pointsValue')} value={(settings.pointsValueCents / 100).toFixed(2)} onSave={(v) => setSetting('pointsValueCents', Math.round(v * 100))}
+                parse={(v) => { const n = Number(v.trim()); return Number.isFinite(n) && n > 0 && n <= 100 ? n.toFixed(2) : null }} inputMode="decimal" />
+            </div>
+          )}
+
+          <h3 className="group-title">{t('security')}</h3>
+          <div className="group pad-in">
+            <div className="frow">
+              <label>{t('autoLock')}</label>
+              <div className="seg mini">
+                {[0, 1, 5, 15].map((m) => (
+                  <button key={m} className={settings.autoLockMin === m ? 'on' : ''} onClick={() => setSetting('autoLockMin', m)}>{m === 0 ? t('autoLockOff') : `${m} ${t('minutes')}`}</button>
+                ))}
+              </div>
+            </div>
+            <Field label={t('cashierMax')} value={settings.cashierMaxDiscount} onSave={(v) => setSetting('cashierMaxDiscount', v)} parse={(v) => (/^\d{1,3}$/.test(v.trim()) && parseInt(v, 10) <= 100 ? parseInt(v, 10) : null)} inputMode="numeric" />
+          </div>
+          <h3 className="group-title">{t('auditLog')}</h3>
+          <AuditPanel />
 
           <h3 className="group-title">{t('printer')}</h3>
           <PrinterPanel settings={settings} setSetting={setSetting} />
@@ -316,6 +396,9 @@ export default function SettingsScreen({ settings, setSetting, auth, data, updat
           <BackupPanel data={data} />
         </>
       )}
+
+      <h3 className="group-title">{t('tourHelp')}</h3>
+      <div className="group pad-in"><button className="btn ghost wide" onClick={onTour}><Icon name="info" size={18} /> {t('tourOpen')}</button></div>
 
       <h3 className="group-title">{t('updates')}</h3>
       <UpdatePanel update={update} settings={settings} setSetting={setSetting} isOwner={auth.isOwner} />

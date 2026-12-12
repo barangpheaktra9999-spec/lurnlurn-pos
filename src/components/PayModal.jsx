@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { usePrinter } from '../hooks/usePrinter'
+import { playSuccess } from '../utils/sound'
 import Modal from './Modal'
 import QrView from './QrView'
 import ReceiptModal from './ReceiptModal'
@@ -12,7 +13,7 @@ import { shopInfo } from '../utils/receipt'
 import { applyKey, cashSuggestions } from '../utils/keypad'
 
 // Step 1: choose Cash or KHQR and confirm. Step 2: sale saved (+ receipt).
-export default function PayModal({ totalCents, settings, onSave, onClose }) {
+export default function PayModal({ totalCents, settings, customer, onSave, onClose }) {
   const { t } = useT()
   const rate = settings.rate
   const [method, setMethod] = useState('cash')
@@ -27,25 +28,43 @@ export default function PayModal({ totalCents, settings, onSave, onClose }) {
   const cash = parseCents(cashText)
   const enough = cash !== null && cash >= totalCents
   const khqrReady = settings.bakongId.trim() !== ''
+  // split: the typed cash is part of the bill, the rest is paid by KHQR. credit: the typed amount is paid now, the rest is owed.
+  const part = cashText === '' ? 0 : cash
+  const partOk = part !== null && part > 0 && part < totalCents
+  const creditOk = !!customer && part !== null && part >= 0 && part < totalCents
+  const qrCents = method === 'split' ? totalCents - (partOk ? part : 0) : totalCents
+  const canPay = method === 'cash' ? enough
+    : method === 'khqr' ? khqrReady
+    : method === 'split' ? khqrReady && partOk
+    : creditOk
 
-  const payload = khqrReady && method === 'khqr'
+  const payload = khqrReady && (method === 'khqr' || (method === 'split' && partOk))
     ? buildKhqr({
         bakongId: settings.bakongId.trim(),
         merchantName: settings.merchantName.trim() || settings.shopName,
         city: settings.merchantCity,
         currency,
-        amount: currency === 'USD' ? (totalCents / 100).toFixed(2) : String(centsToRiel(totalCents, rate)),
+        amount: currency === 'USD' ? (qrCents / 100).toFixed(2) : String(centsToRiel(qrCents, rate)),
       })
     : null
 
+  // what to save for each way of paying
+  function paymentInfo() {
+    if (method === 'khqr') return { method, cashCents: totalCents, changeCents: 0 }
+    if (method === 'split') return { method, cashCents: part, changeCents: 0, payments: [{ method: 'cash', cents: part }, { method: 'khqr', cents: totalCents - part }] }
+    if (method === 'credit') return { method, cashCents: part, changeCents: 0, creditCents: totalCents - part, payments: [{ method: 'cash', cents: part }, { method: 'credit', cents: totalCents - part }] }
+    return { method, cashCents: cash, changeCents: cash - totalCents }
+  }
+
   async function confirm() {
-    if (busy || (method === 'cash' ? !enough : !khqrReady)) return
+    if (busy || !canPay) return
     setBusy(true)
     setError(false)
     try {
       // We only show "saved" AFTER the database write finished.
-      const sale = await onSave(method === 'khqr' ? { method, cashCents: totalCents } : { method, cashCents: cash })
+      const sale = await onSave(paymentInfo())
       setDone(sale)
+      if (settings.sound) playSuccess() // only after the database write finished
       // The sale is already saved. Printing is a bonus: a printer problem can never lose a sale.
       if (settings.autoPrint && settings.printerAddress) printer.print(sale, shopInfo(settings))
     } catch (e) {
@@ -68,6 +87,10 @@ export default function PayModal({ totalCents, settings, onSave, onClose }) {
           </div>
           <h2>{t('saved')}</h2>
           <div className="success-amount">{formatUsd(done.totalCents)} <small>{formatRiel(done.totalCents, rate)}</small></div>
+          {done.method === 'credit' && (
+            <div className="change big"><span>{t('owedNow')}</span><b>{formatUsd(done.creditCents)}</b></div>
+          )}
+          {done.pointsEarned > 0 && <p className="okmsg center">+{done.pointsEarned} {t('points')}</p>}
           {done.method === 'cash' && (
             <div className="change big">
               <span>{t('change')}</span>
@@ -101,9 +124,11 @@ export default function PayModal({ totalCents, settings, onSave, onClose }) {
       <div className="seg">
         <button className={method === 'cash' ? 'on' : ''} onClick={() => setMethod('cash')}><Icon name="cash" size={18} /> {t('payCash')}</button>
         <button className={method === 'khqr' ? 'on' : ''} onClick={() => setMethod('khqr')}><Icon name="qr" size={18} /> {t('payKhqr')}</button>
+        <button className={method === 'split' ? 'on' : ''} onClick={() => { setMethod('split'); setCashText('') }}><Icon name="layers" size={18} /> {t('paySplit')}</button>
+        <button className={method === 'credit' ? 'on' : ''} onClick={() => { setMethod('credit'); setCashText('') }}><Icon name="wallet" size={18} /> {t('payCredit')}</button>
       </div>
 
-      {method === 'cash' ? (
+      {method === 'cash' && (
         <>
           <div className={'received' + (cash !== null && cashText ? (enough ? ' ok' : ' short') : '')}>
             <div className="muted">{t('received')}</div>
@@ -124,7 +149,8 @@ export default function PayModal({ totalCents, settings, onSave, onClose }) {
           </div>
           <Numpad decimal onKey={(k) => setCashText((v) => applyKey(v, k, { decimal: true }))} onEnter={confirm} />
         </>
-      ) : khqrReady ? (
+      )}
+      {method === 'khqr' && (khqrReady ? (
         <>
           <div className="seg small">
             <button className={currency === 'USD' ? 'on' : ''} onClick={() => setCurrency('USD')}>USD</button>
@@ -135,13 +161,38 @@ export default function PayModal({ totalCents, settings, onSave, onClose }) {
         </>
       ) : (
         <p className="err center">{t('khqrNeedSetup')}</p>
+      ))}
+      {(method === 'split' || method === 'credit') && (
+        <>
+          {method === 'credit' && !customer && <p className="err center">{t('creditNeedCustomer')}</p>}
+          {method === 'credit' && customer && <p className="center"><b>{customer.name}</b></p>}
+          <div className="received">
+            <div className="muted">{method === 'split' ? t('splitCash') : t('creditPaidNow')}</div>
+            <div className="received-amt">${cashText || '0'}</div>
+            <div className="received-sub">
+              {method === 'split'
+                ? <>{t('splitRest')} <b>{formatUsd(qrCents)}</b></>
+                : <>{t('creditLeft')} <b>{formatUsd(totalCents - (part ?? 0))}</b></>}
+            </div>
+          </div>
+          <Numpad decimal onKey={(k) => setCashText((v) => applyKey(v, k, { decimal: true }))} onEnter={confirm} />
+          {method === 'split' && (khqrReady ? (partOk && (
+            <>
+              <div className="seg small">
+                <button className={currency === 'USD' ? 'on' : ''} onClick={() => setCurrency('USD')}>USD</button>
+                <button className={currency === 'KHR' ? 'on' : ''} onClick={() => setCurrency('KHR')}>KHR</button>
+              </div>
+              <QrView text={payload} />
+            </>
+          )) : <p className="err center">{t('khqrNeedSetup')}</p>)}
+        </>
       )}
 
       {error && <p className="err center">{t('saveError')}</p>}
-      <div className="row" style={{ marginTop: 12 }}>
+      <div className="row pay-actions">
         <button className="btn ghost" style={{ flex: 0.45 }} onClick={onClose}>{t('cancel')}</button>
-        <button className="btn primary" disabled={busy || (method === 'cash' ? !enough : !khqrReady)} onClick={confirm}>
-          <Icon name="check" size={20} strokeWidth={2.4} /> {method === 'cash' ? t('confirmSale') : t('khqrPaid')}
+        <button className="btn primary" disabled={busy || !canPay} onClick={confirm}>
+          <Icon name="check" size={20} strokeWidth={2.4} /> {method === 'cash' || method === 'credit' ? t('confirmSale') : t('khqrPaid')}
         </button>
       </div>
     </Modal>

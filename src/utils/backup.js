@@ -4,7 +4,7 @@ const isInt = (n) => Number.isInteger(n) && n >= 0
 
 export function validateBackup(data) {
   if (!data || typeof data !== 'object') throw new Error('not a backup file')
-  const { products, sales, shifts = [], settings = [] } = data
+  const { products, sales, shifts = [], settings = [], customers = [], customerTx = [], expenses = [], stockIns = [], audit = [] } = data
   if (!Array.isArray(products) || !Array.isArray(sales)) throw new Error('missing products or sales')
   if (products.length > 20000 || sales.length > 200000) throw new Error('file too large')
 
@@ -22,5 +22,15 @@ export function validateBackup(data) {
   settings.forEach((r) => {
     if (!r || typeof r.key !== 'string') throw new Error('bad setting')
   })
-  return { products, sales, shifts, settings }
+  const extras = { customers, customerTx, expenses, stockIns, audit }
+  Object.values(extras).forEach((arr) => {
+    if (!Array.isArray(arr) || arr.length > 200000 || arr.some((r) => !r || typeof r !== 'object')) throw new Error('bad extra table')
+  })
+  customers.forEach((c) => {
+    if (typeof c.name !== 'string' || !isInt(c.balanceCents) || !isInt(c.points)) throw new Error('bad customer')
+  })
+  expenses.forEach((e) => {
+    if (!isInt(e.cents) || !isInt(e.createdAt)) throw new Error('bad expense')
+  })
+  return { products, sales, shifts, settings, ...extras }
 }

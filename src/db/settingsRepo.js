@@ -16,6 +16,19 @@ export const DEFAULT_SETTINGS = {
   shopPhone: '',
   receiptFooter: '',
   // Where the app looks for new versions (a version.json you publish). Can be baked in at build time.
+  vatMode: 'off', // 'off' | 'add' (VAT added on top) | 'included' (prices already include VAT)
+  vatPercent: 10,
+  vatNumber: '', // shown on the invoice
+  loyaltyOn: true,
+  pointsPerDollar: 1, // points earned per $1
+  pointsValueCents: 100, // every 100 points is worth this many cents
+  cashierMaxDiscount: 100, // highest % discount a cashier may give (100 = no limit)
+  autoLockMin: 0, // lock the app after this many idle minutes (0 = never)
+  khmerDigits: false, // show 123 as ១២៣
+  onboardingDone: false,
+  tourSeen: '', // version of the guide the user already saw
+  account: null, // service plan from the company (see utils/account.js); null = not linked
+  sound: true, // beep on scan, chime when a sale is paid
   printerAddress: '', // paired Bluetooth printer
   printerName: '',
   paperMm: 58, // 58 or 80

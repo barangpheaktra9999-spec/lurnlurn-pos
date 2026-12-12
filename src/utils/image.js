@@ -23,3 +23,17 @@ export async function resizeToSquare(file, size = 320, quality = 0.82) {
     URL.revokeObjectURL(url)
   }
 }
+
+// Takes the centre square of the live camera picture and shrinks it (same result as resizeToSquare).
+export function squareFromVideo(video, size = 320, quality = 0.82) {
+  const w = video.videoWidth, h = video.videoHeight
+  if (!w || !h) throw new Error('camera not ready')
+  const side = Math.min(w, h)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, size, size)
+  ctx.drawImage(video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size)
+  return canvas.toDataURL('image/jpeg', quality)
+}

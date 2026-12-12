@@ -79,3 +79,12 @@ Cloud sync, Telegram daily report, multi-store, loyalty points, AI insights.
 - Works offline for every v1 and v2 feature.
 - Accessible: large text option, high contrast, works on small low-cost Android phones.
 - Every new feature needs its own phase check before moving on.
+
+## v2.2 additions (built after Phase 13; the data model grew)
+
+- Customer { id, name, phone, balanceCents (debt), points } + CustomerTx (credit, payment, points movements)
+- Product gains: costCents, expiresAt, supplier, options[{name, required, choices[{label, priceCents}]}]
+- Sale gains: customerId/Name, creditCents, payments[], redeemCents, pointsEarned/Redeemed, vatCents/vatMode/vatPercent, refunds[], creditRefunded; SaleItem gains costCents, category
+- New tables (Dexie v4): customers, customerTx, expenses, stockIns, holds, audit
+- Features: customers + credit, cost/profit/expenses, hold bills, product options, quick item, CSV import, Code 128 labels, loyalty points, VAT (off/add/included), split + credit payment, partial refund, reports (hour/category/cashier), Z-report print, restock log/expiry/shopping list, auto-lock, audit log, cashier discount limit, Khmer numerals, best sellers first, onboarding.
+- Not built: tips (skipped on purpose), Telegram reports and anything that needs a backend.

@@ -5,11 +5,17 @@ import Icon from '../components/Icon'
 import { Avatar } from '../components/Avatar'
 import EmptyState from '../components/EmptyState'
 import ProductForm from '../components/ProductForm'
+import ImportModal from '../components/ImportModal'
+import LabelModal from '../components/LabelModal'
+import RestockModal from '../components/RestockModal'
+import StockToolsModal from '../components/StockToolsModal'
+import { expiryState } from '../utils/expiry'
 
-export default function ProductsScreen({ products, settings, actions }) {
+export default function ProductsScreen({ products, settings, actions, user }) {
   const { t } = useT()
   const [form, setForm] = useState(null) // null = closed, {} = add, product = edit
   const [query, setQuery] = useState('')
+  const [tool, setTool] = useState(null) // 'import' | 'stock' | 'label' | 'restock'
 
   async function save(data) {
     if (form.id) await actions.updateProduct(form.id, data)
@@ -34,8 +40,12 @@ export default function ProductsScreen({ products, settings, actions }) {
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
           </label>
           <span className="count-pill">{products.length}</span>
+          <button className="icon-btn scan" aria-label={t('stockTools')} onClick={() => setTool('stock')}><Icon name="list" size={22} /></button>
         </div>
       )}
+      <div className="metabar">
+        <button className="pill" onClick={() => setTool('import')}><Icon name="download" size={14} /> {t('importCsv')}</button>
+      </div>
       <div className="screen-body pad">
         {products.length === 0 && (
           <EmptyState icon="box" title={t('noProducts')} hint={t('noProductsHint')} action={t('addFirst')} onAction={() => setForm({})} />
@@ -54,6 +64,8 @@ export default function ProductsScreen({ products, settings, actions }) {
                   {p.stock != null && (
                     <span className={'stockpill' + (out ? ' out' : low ? ' low' : '')}>{out ? t('outOfStock') : `${t('stock')} ${p.stock}`}</span>
                   )}
+                  {expiryState(p.expiresAt).state === 'expired' && <span className="stockpill out">{t('expiredTag')}</span>}
+                  {expiryState(p.expiresAt).state === 'soon' && <span className="stockpill low">{t('expiresOn')} {p.expiresAt}</span>}
                   {p.category && <span className="stockpill cat"><Icon name="tag" size={12} /> {p.category}</span>}
                   {p.barcode && <span className="stockpill plain"><Icon name="scan" size={12} /> {p.barcode}</span>}
                 </div>
@@ -65,8 +77,20 @@ export default function ProductsScreen({ products, settings, actions }) {
       </div>
       {products.length > 0 && <button className="fab" aria-label={t('addProduct')} onClick={() => setForm({})}><Icon name="plus" size={28} strokeWidth={2.3} /></button>}
       {form && (
-        <ProductForm product={form.id ? form : null} categories={categories} onSave={save} onDelete={remove} onClose={() => setForm(null)} />
+        <ProductForm
+          product={form.id ? form : null} categories={categories} onSave={save} onDelete={remove} onClose={() => setForm(null)}
+          onLabel={() => setTool('label')} onRestock={() => setTool('restock')}
+        />
       )}
+      {tool === 'import' && <ImportModal products={products} onImport={(list) => actions.importProducts(list, user)} onClose={() => setTool(null)} />}
+      {tool === 'stock' && <StockToolsModal products={products} settings={settings} onClose={() => setTool(null)} />}
+      {tool === 'label' && form?.id && (
+        <LabelModal
+          product={form} settings={settings} onClose={() => setTool(null)}
+          onMakeCode={async (code) => { await actions.updateProduct(form.id, { ...form, barcode: code }); setForm({ ...form, barcode: code }) }}
+        />
+      )}
+      {tool === 'restock' && form?.id && <RestockModal product={form} onSave={(r) => actions.restock(r, user)} onClose={() => { setTool(null); setForm(null) }} />}
     </>
   )
 }

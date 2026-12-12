@@ -1,9 +1,9 @@
 {
-  "version": "2.1.0",
-  "apkUrl": "https://github.com/barangpheaktra9999-spec/lurnlurn-pos/releases/download/v2.1.0/LurnLurn-POS-2.1.0.apk",
+  "version": "2.2.0",
+  "apkUrl": "https://github.com/barangpheaktra9999-spec/lurnlurn-pos/releases/download/v2.2.0/LurnLurn-POS-2.2.0.apk",
   "notes": {
-    "en": "New font (Kantumruy Pro), Bluetooth receipt printing with a real invoice, categories, void sales, CSV export, backup restore and in-app updates.",
-    "km": "ពុម្ពអក្សរថ្មី Kantumruy Pro បោះពុម្ពវិក្កយបត្រតាម Bluetooth ប្រភេទទំនិញ លុបចោលការលក់ នាំចេញ CSV ស្តារទិន្នន័យ និងការធ្វើបច្ចុប្បន្នភាពក្នុងកម្មវិធី"
+    "en": "Customers & credit, loyalty points, profit & expenses, hold bills, product options, CSV import, barcode labels, VAT, split payment, refunds, reports, Z-report, stock tools, auto-lock, Khmer numerals, in-app guide.",
+    "km": "អតិថិជន និងលក់ជំពាក់ ពិន្ទុ ប្រាក់ចំណេញ និងចំណាយ ផ្អាកវិក្កយបត្រ ជម្រើសទំនិញ នាំចូល CSV ស្លាកបាកូដ VAT បែងចែកការបង់ប្រាក់ សងប្រាក់វិញ របាយការណ៍ ស្តុក ចាក់សោស្វ័យប្រវត្តិ លេខខ្មែរ និងការណែនាំប្រើ។"
   },
   "mandatory": false,
   "released": "2026-12-12"

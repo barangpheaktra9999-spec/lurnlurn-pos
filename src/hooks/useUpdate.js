@@ -22,9 +22,12 @@ export function useUpdate(settings, setSetting) {
   }, [settings.updateUrl, setSetting])
 
   // Quiet automatic check when the app opens (at most every 6 hours, only if a link is set).
+  // If the owner changes the link in Settings, the new link is checked right away.
+  const firstUrl = useRef(settings.updateUrl)
   useEffect(() => {
     if (!settings.updateUrl || !navigator.onLine) return
-    if (Date.now() - (settings.updateCheckedAt || 0) < SIX_HOURS) return
+    const changed = settings.updateUrl !== firstUrl.current
+    if (!changed && Date.now() - (settings.updateCheckedAt || 0) < SIX_HOURS) return
     check()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.updateUrl])

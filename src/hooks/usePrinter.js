@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { canPrintBluetooth, printSale, printErrorKey } from '../utils/printer'
+import { canPrintBluetooth, printSale, printCanvas, printErrorKey } from '../utils/printer'
 
 // Prints a sale on the saved Bluetooth printer.
 // state: 'idle' | 'printing' | 'ok' | 'error' | 'setup' (no printer chosen) | 'unsupported' (browser)
@@ -22,4 +22,24 @@ export function usePrinter(settings) {
   }, [settings.printerAddress, settings.paperMm, settings.rate])
 
   return { ...state, print }
+}
+
+// Same states, but prints any canvas (a label, the Z-report) instead of a sale.
+export function usePrinterRaw(settings) {
+  const [state, setState] = useState({ status: 'idle', errKey: '' })
+  const print = useCallback(async (canvas) => {
+    if (!canPrintBluetooth()) { setState({ status: 'unsupported', errKey: '' }); return false }
+    if (!settings.printerAddress) { setState({ status: 'setup', errKey: '' }); return false }
+    setState({ status: 'printing', errKey: '' })
+    try {
+      await printCanvas(canvas, settings.printerAddress)
+      setState({ status: 'ok', errKey: '' })
+      return true
+    } catch (e) {
+      console.error(e)
+      setState({ status: 'error', errKey: printErrorKey(e) })
+      return false
+    }
+  }, [settings.printerAddress])
+  return { ...state, printCanvas: print }
 }

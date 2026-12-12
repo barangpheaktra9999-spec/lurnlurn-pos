@@ -1,7 +1,7 @@
 import { useT } from '../i18n'
 import Icon from './Icon'
 
-const ICONS = { sell: 'cart', products: 'box', sales: 'chart', settings: 'sliders' }
+const ICONS = { sell: 'cart', products: 'box', sales: 'chart', customers: 'users', settings: 'sliders' }
 
 export default function TabBar({ tabs, tab, onChange, cartCount }) {
   const { t } = useT()

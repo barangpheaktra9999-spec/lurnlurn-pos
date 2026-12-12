@@ -8,8 +8,12 @@ export function discountCents(baseCents, d) {
   return Math.min(Math.max(raw, 0), baseCents)
 }
 
-// Prices a whole cart: per-item discounts first, then the whole-bill discount.
-export function priceCart(lines, billDiscount) {
+// Prices a whole cart: per-item discounts first, then the whole-bill discount, then loyalty points,
+// then VAT. opts: { redeemCents, vatMode: 'off' | 'add' | 'included', vatPercent }
+//  - 'add'      VAT is added on top of the prices
+//  - 'included' prices already contain VAT; we only show how much of the total is VAT
+export function priceCart(lines, billDiscount, opts = {}) {
+  const { redeemCents = 0, vatMode = 'off', vatPercent = 0 } = opts
   let gross = 0
   let lineDisc = 0
   const priced = lines.map((l) => {
@@ -21,13 +25,21 @@ export function priceCart(lines, billDiscount) {
   })
   const subtotal = gross - lineDisc
   const billDisc = discountCents(subtotal, billDiscount)
+  const redeem = Math.min(Math.max(redeemCents, 0), subtotal - billDisc)
+  const after = subtotal - billDisc - redeem
+  let vat = 0
+  if (vatMode === 'add') vat = Math.round((after * vatPercent) / 100)
+  else if (vatMode === 'included') vat = Math.round((after * vatPercent) / (100 + vatPercent))
   return {
     lines: priced,
     grossCents: gross,
     lineDiscountCents: lineDisc,
     subtotalCents: subtotal,
     billDiscountCents: billDisc,
+    redeemCents: redeem,
     discountCents: lineDisc + billDisc,
-    totalCents: subtotal - billDisc,
+    vatCents: vat,
+    vatMode,
+    totalCents: vatMode === 'add' ? after + vat : after,
   }
 }

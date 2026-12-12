@@ -1,23 +1,24 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import RefundModal from './RefundModal'
 import Modal from './Modal'
 import { useT } from '../i18n'
 import { drawReceipt, loadReceiptFonts } from '../utils/receipt'
-import { dotsForPaper } from '../utils/printer'
 import { usePrinter } from '../hooks/usePrinter'
 import Icon from './Icon'
 
 // onVoid (optional): shows a "Void sale" button - only the owner gets it.
-export default function ReceiptModal({ sale, rate, shop, settings, onVoid, onClose }) {
+export default function ReceiptModal({ sale, rate, shop, settings, onVoid, onRefund, onClose }) {
+  const [refunding, setRefunding] = useState(false)
   const { t } = useT()
   const printer = usePrinter(settings)
   const canvas = useRef(null)
 
   useEffect(() => {
     // wait for fonts so Khmer text is drawn with the right font
-    const draw = () => canvas.current && drawReceipt(canvas.current, { sale, rate, shop }, { width: dotsForPaper(settings.paperMm) })
+    const draw = () => canvas.current && drawReceipt(canvas.current, { sale, rate, shop }, { width: 600, scale: 2, variant: 'premium' })
     draw()
     loadReceiptFonts().then(draw)
-  }, [sale, rate, shop, settings.paperMm])
+  }, [sale, rate, shop])
 
   const filename = 'receipt-' + sale.id + '.png'
   const toBlob = () => new Promise((res) => canvas.current.toBlob(res, 'image/png'))
@@ -56,6 +57,10 @@ export default function ReceiptModal({ sale, rate, shop, settings, onVoid, onClo
           {printer.status === 'ok' ? t('printed') : printer.status === 'setup' ? t('printSetup') : printer.status === 'unsupported' ? t('printOnlyApp') : t(printer.errKey)}
         </p>
       )}
+      {onRefund && !sale.voided && (
+        <button className="btn ghost wide" onClick={() => setRefunding(true)}>{t('refund')}</button>
+      )}
+      {refunding && <RefundModal sale={sale} onRefund={onRefund} onClose={() => setRefunding(false)} />}
       {onVoid && !sale.voided && (
         <button className="btn danger wide" onClick={() => window.confirm(t('voidConfirm')) && onVoid(sale)}>{t('voidSale')}</button>
       )}

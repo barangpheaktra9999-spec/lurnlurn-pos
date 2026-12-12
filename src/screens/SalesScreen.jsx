@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useT } from '../i18n'
 import { formatUsd, formatRiel } from '../utils/money'
-import { summarize, topProducts, vsYesterday, startOfDay } from '../utils/stats'
+import { summarize, topProducts, vsYesterday, startOfDay, profit, byHour, byCategory, byCashier, zReport, netCents } from '../utils/stats'
 import { salesToCsv } from '../utils/csv'
 import { downloadText } from '../utils/download'
 import { shopInfo } from '../utils/receipt'
@@ -10,14 +10,18 @@ import { Avatar } from '../components/Avatar'
 import EmptyState from '../components/EmptyState'
 import SalesChart from '../components/SalesChart'
 import ReceiptModal from '../components/ReceiptModal'
+import ExpenseModal from '../components/ExpenseModal'
+import ZReportModal from '../components/ZReportModal'
+import { useExpenses } from '../hooks/useExpenses'
 
 const PERIODS = { today: 1, 7: 7, 30: 30 }
 
-export default function SalesScreen({ recent, settings, isOwner, exportAll, allSales, voidSale, user }) {
+export default function SalesScreen({ recent, settings, isOwner, exportAll, allSales, voidSale, refundSale, user }) {
   const { t } = useT()
   const [note, setNote] = useState('')
   const [open, setOpen] = useState(null) // sale shown as receipt
   const [period, setPeriod] = useState('today')
+  const [tool, setTool] = useState(null) // 'expenses' | 'z'
 
   const flash = (m) => { setNote(m); setTimeout(() => setNote(''), 2000) }
 
@@ -32,11 +36,20 @@ export default function SalesScreen({ recent, settings, isOwner, exportAll, allS
   async function doVoid(sale) {
     setOpen(await voidSale(sale.id, user))
   }
+  async function doRefund(picks) {
+    setOpen(await refundSale(open.id, picks, user))
+  }
 
   const rate = settings.rate
   const days = PERIODS[period]
   const periodSales = recent.filter((s) => s.createdAt >= startOfDay(days - 1))
+  const { expenses, addExpense, removeExpense } = useExpenses(startOfDay(days - 1))
   const sum = summarize(periodSales)
+  const prof = profit(periodSales, expenses)
+  const hours = byHour(periodSales)
+  const hourMax = Math.max(...hours.map((h) => h.cents), 1)
+  const cats = byCategory(periodSales)
+  const cashiers = byCashier(periodSales)
   const trend = vsYesterday(recent)
   const best = topProducts(periodSales, 5)
   const bestMax = Math.max(...best.map((b) => b.qty), 1)
@@ -93,6 +106,41 @@ export default function SalesScreen({ recent, settings, isOwner, exportAll, allS
             </div>
           )}
 
+          <div className="card">
+            <div className="card-title">{t('profit')}</div>
+            <div className="txrow"><span>{t('revenue')}</span><b>{formatUsd(prof.revenueCents)}</b></div>
+            <div className="txrow"><span>{t('costOfGoods')}</span><b>-{formatUsd(prof.costCents)}</b></div>
+            <div className="txrow"><span>{t('expenses')}</span><b>-{formatUsd(prof.expenseCents)}</b></div>
+            <div className="txrow strong"><span>{t('netProfit')}</span><b className={prof.profitCents < 0 ? 'err' : 'okmsg'}>{formatUsd(prof.profitCents)}</b></div>
+            {prof.unknownCost > 0 && <p className="muted">{prof.unknownCost} {t('unknownCost')}</p>}
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="btn ghost" onClick={() => setTool('expenses')}><Icon name="wallet" size={18} /> {t('addExpense')}</button>
+              <button className="btn ghost" onClick={() => setTool('z')}><Icon name="receipt" size={18} /> {t('zReport')}</button>
+            </div>
+          </div>
+
+          {sum.bills > 0 && (
+            <div className="card">
+              <div className="card-title">{t('byHour')}</div>
+              <div className="hours" role="img" aria-label={t('byHour')}>
+                {hours.map((h) => <i key={h.hour} title={`${h.hour}:00 ${formatUsd(h.cents)}`} style={{ height: Math.max(h.cents / hourMax * 100, h.cents ? 6 : 2) + '%' }} />)}
+              </div>
+              <div className="hours-axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+            </div>
+          )}
+          {cats.length > 0 && (
+            <div className="card">
+              <div className="card-title">{t('byCategory')}</div>
+              {cats.slice(0, 8).map((c) => <div className="txrow" key={c.name}><span>{c.name === '-' ? t('custom') : c.name} <em className="muted">×{c.qty}</em></span><b>{formatUsd(c.cents)}</b></div>)}
+            </div>
+          )}
+          {cashiers.length > 1 && (
+            <div className="card">
+              <div className="card-title">{t('byCashier')}</div>
+              {cashiers.map((c) => <div className="txrow" key={c.name}><span>{c.name} <em className="muted">{c.bills} {t('bills')}</em></span><b>{formatUsd(c.cents)}</b></div>)}
+            </div>
+          )}
+
           {sum.totalCents > 0 && (
             <div className="card">
               <div className="card-title">{t('paymentMix')}</div>
@@ -100,6 +148,7 @@ export default function SalesScreen({ recent, settings, isOwner, exportAll, allS
               <div className="mix-legend">
                 <span><i className="dot cash" /> {t('cashShort')} {formatUsd(sum.cashCents)}</span>
                 <span><i className="dot qr" /> KHQR {formatUsd(sum.khqrCents)}</span>
+                {sum.creditCents > 0 && <span>{t('creditShort')} {formatUsd(sum.creditCents)}</span>}
               </div>
             </div>
           )}
@@ -120,7 +169,7 @@ export default function SalesScreen({ recent, settings, isOwner, exportAll, allS
               <div className="t">#{s.id} <span className="muted">· {when}{s.cashierName ? ` · ${s.cashierName}` : ''}</span> {s.voided && <em className="tag void">{t('voided')}</em>}</div>
               <div className="s ellipsis">{s.items.map((i) => `${i.name} ×${i.qty}`).join(', ')}</div>
             </div>
-            <div className="t amt">{formatUsd(s.totalCents)}</div>
+            <div className="t amt">{formatUsd(s.voided ? s.totalCents : netCents(s))}</div>
           </button>
         )
       })}
@@ -130,10 +179,12 @@ export default function SalesScreen({ recent, settings, isOwner, exportAll, allS
           <button className="btn ghost" onClick={doCsv}><Icon name="download" size={18} /> CSV</button>
         </div>
       )}
+      {tool === 'expenses' && <ExpenseModal expenses={expenses} onAdd={(e) => addExpense(e, user)} onRemove={(id) => removeExpense(id, user)} onClose={() => setTool(null)} />}
+      {tool === 'z' && <ZReportModal z={zReport(recent.filter((x) => x.createdAt >= startOfDay(0)), expenses.filter((e) => e.createdAt >= startOfDay(0)))} shopName={settings.shopName} settings={settings} onClose={() => setTool(null)} />}
       {open && (
         <ReceiptModal
           sale={open} rate={rate} settings={settings} shop={shopInfo(settings)}
-          onVoid={isOwner ? doVoid : undefined} onClose={() => setOpen(null)}
+          onVoid={isOwner ? doVoid : undefined} onRefund={isOwner ? doRefund : undefined} onClose={() => setOpen(null)}
         />
       )}
     </div>

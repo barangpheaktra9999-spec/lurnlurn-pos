@@ -26,6 +26,12 @@ export async function printSale({ sale, rate, shop, address, paper }) {
   await BtPrinter.print({ address, data: toBase64(rasterToEscPos(img)) })
 }
 
+// Sends any black & white canvas (a label, the Z-report) to the saved printer.
+export async function printCanvas(canvas, address) {
+  const img = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+  await BtPrinter.print({ address, data: toBase64(rasterToEscPos(img)) })
+}
+
 // Short, friendly error key for the UI (see i18n printErr*).
 export function printErrorKey(e) {
   const m = String(e?.message || e || '')

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { LangContext, makeT } from './i18n'
 import { useProducts } from './hooks/useProducts'
 import { useSales } from './hooks/useSales'
@@ -7,6 +7,17 @@ import { useCart } from './hooks/useCart'
 import { useAuth } from './hooks/useAuth'
 import { useShift } from './hooks/useShift'
 import { useUpdate } from './hooks/useUpdate'
+import { useOnline } from './hooks/useOnline'
+import { useMessages } from './hooks/useMessages'
+import { useAccount } from './hooks/useAccount'
+import { useCustomers } from './hooks/useCustomers'
+import { useHolds } from './hooks/useHolds'
+import { setKhmerDigits } from './utils/money'
+import { sampleProducts } from './utils/samples'
+import Tour, { TOUR_VERSION } from './components/Tour'
+import CustomersScreen from './screens/CustomersScreen'
+import BillingBanner from './components/BillingBanner'
+import NotificationsModal from './components/NotificationsModal'
 import UpdateBanner from './components/UpdateBanner'
 import UpdateModal from './components/UpdateModal'
 import TabBar from './components/TabBar'
@@ -26,12 +37,44 @@ export default function App() {
   const { products, ...productActions } = useProducts()
   const salesApi = useSales()
   const shiftApi = useShift()
-  const cart = useCart() // lives here so the cart survives tab switches
+  const customersApi = useCustomers()
+  const holdsApi = useHolds()
+  const cart = useCart(settings, customersApi.customers) // lives here so the cart survives tab switches
   const update = useUpdate(settings, setSetting)
   const [updateOpen, setUpdateOpen] = useState(false)
+  const [inboxOpen, setInboxOpen] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
+  const online = useOnline()
+  const inbox = useMessages()
+  const accountApi = useAccount(settings)
 
   const lang = settings.lang
   const t = makeT(lang)
+  setKhmerDigits(settings.khmerDigits) // 123 -> ១២៣ for every money amount (see utils/money.js)
+
+  // best sellers of the last 30 days: product name -> pieces sold
+  const hot = useMemo(() => {
+    const m = {}
+    salesApi.recent.filter((x) => !x.voided).forEach((x) => x.items.forEach((i) => { m[i.name] = (m[i.name] || 0) + i.qty }))
+    return m
+  }, [salesApi.recent])
+
+  // auto-lock: log out after some idle minutes
+  const [lockedMsg, setLockedMsg] = useState(false)
+  const idleTimer = useRef(null)
+  useEffect(() => {
+    if (!auth.user || !(settings.autoLockMin > 0)) return undefined
+    const reset = () => {
+      clearTimeout(idleTimer.current)
+      idleTimer.current = setTimeout(() => { setLockedMsg(true); auth.logout() }, settings.autoLockMin * 60000)
+    }
+    const evs = ['pointerdown', 'keydown', 'touchstart']
+    evs.forEach((e) => window.addEventListener(e, reset, { passive: true }))
+    reset()
+    return () => { clearTimeout(idleTimer.current); evs.forEach((e) => window.removeEventListener(e, reset)) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.user?.id, settings.autoLockMin])
+  useEffect(() => { if (auth.user) setLockedMsg(false) }, [auth.user])
 
   // dark mode: a data attribute that the CSS reads
   useEffect(() => {
@@ -39,7 +82,7 @@ export default function App() {
   }, [settings.theme])
 
   // owner sees everything; cashier does not see the Products tab
-  const tabs = auth.isOwner ? ['sell', 'products', 'sales', 'settings'] : ['sell', 'sales', 'settings']
+  const tabs = auth.isOwner ? ['sell', 'products', 'customers', 'sales', 'settings'] : ['sell', 'customers', 'sales', 'settings']
   const current = tabs.includes(tab) ? tab : 'sell'
 
   function logout() {
@@ -55,39 +98,60 @@ export default function App() {
   else {
     body = (
       <>
+        {auth.isOwner && ['soon', 'grace', 'overdue'].includes(accountApi.status.state) && current !== 'settings' && (
+          <BillingBanner status={accountApi.status} onOpen={() => setTab('settings')} />
+        )}
         {update.showBanner && current !== 'settings' && <UpdateBanner latest={update.available} onOpen={() => setUpdateOpen(true)} />}
         <main className="main" key={current}>
           {current === 'sell' && (
             <SellScreen
               products={products} cart={cart} settings={settings} user={auth.user}
               shift={shiftApi.shift} shiftApi={shiftApi} saveSale={salesApi.saveSale} goProducts={() => setTab('products')}
+              goSettings={() => setTab('settings')} customersApi={customersApi} holdsApi={holdsApi} hot={hot}
+              hasSales={salesApi.recent.length > 0} hideOnboarding={() => setSetting('onboardingDone', true)}
+              addSamples={() => productActions.importProducts(sampleProducts(lang), auth.user)}
             />
           )}
-          {current === 'products' && <ProductsScreen products={products} settings={settings} actions={productActions} />}
+          {current === 'products' && <ProductsScreen products={products} settings={settings} actions={productActions} user={auth.user} />}
+          {current === 'customers' && <CustomersScreen api={customersApi} user={auth.user} />}
           {current === 'sales' && (
             <SalesScreen
               recent={salesApi.recent} settings={settings} isOwner={auth.isOwner} user={auth.user}
-              exportAll={salesApi.exportAll} allSales={salesApi.allSales} voidSale={salesApi.voidSale}
+              exportAll={salesApi.exportAll} allSales={salesApi.allSales} voidSale={salesApi.voidSale} refundSale={salesApi.refundSale}
             />
           )}
           {current === 'settings' && <SettingsScreen
-              settings={settings} setSetting={setSetting} auth={{ ...auth, logout }} update={update}
+              settings={settings} setSetting={setSetting} onTour={() => setTourOpen(true)} auth={{ ...auth, logout }} update={update} accountApi={accountApi}
               data={{ exportAll: salesApi.exportAll, allSales: salesApi.allSales, restoreAll: salesApi.restoreAll }}
             />}
         </main>
+        {(tourOpen || (settings.tourSeen !== TOUR_VERSION && shiftApi.shift !== undefined)) && (
+          <Tour isOwner={auth.isOwner} onClose={() => { setTourOpen(false); setSetting('tourSeen', TOUR_VERSION) }} />
+        )}
         {updateOpen && update.available && (
           <UpdateModal latest={update.available} onLater={() => { update.dismiss(); setUpdateOpen(false) }} onClose={() => setUpdateOpen(false)} />
+        )}
+        {inboxOpen && (
+          <NotificationsModal
+            messages={inbox.messages} onRead={inbox.markRead} onReadAll={inbox.markAllRead}
+            hasUpdate={!!update.available} canSeeAccount={auth.isOwner}
+            onViewUpdate={() => { setInboxOpen(false); setUpdateOpen(true) }}
+            onViewAccount={() => { setInboxOpen(false); setTab('settings') }}
+            onClose={() => setInboxOpen(false)}
+          />
         )}
         <TabBar tabs={tabs} tab={current} onChange={setTab} cartCount={cart.lines.reduce((n, l) => n + l.qty, 0)} />
       </>
     )
   }
 
-  const titles = { sell: 'appSell', products: 'appProducts', sales: 'appSales', settings: 'appSettings' }
+  const titles = { sell: 'appSell', products: 'appProducts', customers: 'appCustomers', sales: 'appSales', settings: 'appSettings' }
   return (
     <LangContext.Provider value={{ lang, t }}>
       <div className={'phone' + (settings.bigText ? ' big' : '')} lang={lang}>
-        <div className="banner">{t('offline')}</div>
+        <div className={'banner' + (online ? '' : ' off')} role="status">
+          {online ? t('statusOnline') : t('statusOffline')}
+        </div>
         <header className={'top' + (auth.user ? '' : ' bare')}>
           {auth.user ? (
             <div className="brand">
@@ -103,12 +167,19 @@ export default function App() {
               <Icon name="globe" size={17} /> {t('langButton')}
             </button>
             {auth.user && (
+              <button className="bell" aria-label={t('notifications')} onClick={() => setInboxOpen(true)}>
+                <Icon name="bell" size={22} />
+                {inbox.unread > 0 && <span className="badge">{inbox.unread > 9 ? '9+' : inbox.unread}</span>}
+              </button>
+            )}
+            {auth.user && (
               <button className="me" aria-label={t('tabSettings')} onClick={() => setTab('settings')}>
                 <Avatar name={auth.user.name} size={40} round />
               </button>
             )}
           </div>
         </header>
+        {lockedMsg && !auth.user && <p className="okmsg center" role="status">{t('lockedIdle')}</p>}
         {body}
       </div>
     </LangContext.Provider>
