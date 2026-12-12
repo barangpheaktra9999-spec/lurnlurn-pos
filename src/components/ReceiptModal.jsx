@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import RefundModal from './RefundModal'
+import { downloadImage, shareImage, savePdf } from '../utils/fileShare'
+import { dotsForPaper } from '../utils/printer'
 import Modal from './Modal'
 import { useT } from '../i18n'
 import { drawReceipt, loadReceiptFonts } from '../utils/receipt'
@@ -13,50 +15,58 @@ export default function ReceiptModal({ sale, rate, shop, settings, onVoid, onRef
   const printer = usePrinter(settings)
   const canvas = useRef(null)
 
+  // colour = for the screen, Share and Download. print = pure black & white, exactly what the mini printer prints.
+  const [mode, setMode] = useState('colour')
+  const [msg, setMsg] = useState('')
   useEffect(() => {
-    // wait for fonts so Khmer text is drawn with the right font
-    const draw = () => canvas.current && drawReceipt(canvas.current, { sale, rate, shop }, { width: 600, scale: 2, variant: 'premium' })
+    const draw = () => {
+      if (!canvas.current) return
+      if (mode === 'colour') drawReceipt(canvas.current, { sale, rate, shop }, { width: 600, scale: 2, variant: 'premium' })
+      else drawReceipt(canvas.current, { sale, rate, shop }, { width: dotsForPaper(settings.paperMm), scale: 2, variant: 'thermal' })
+    }
     draw()
     loadReceiptFonts().then(draw)
-  }, [sale, rate, shop])
+  }, [sale, rate, shop, mode, settings.paperMm])
 
-  const filename = 'receipt-' + sale.id + '.png'
-  const toBlob = () => new Promise((res) => canvas.current.toBlob(res, 'image/png'))
-
-  async function download() {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(await toBlob())
-    a.download = filename
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
-
-  async function share() {
-    const file = new File([await toBlob()], filename, { type: 'image/png' })
-    if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }) } catch { /* user cancelled */ }
-    } else {
-      download() // this device cannot share files
+  const filename = 'receipt-' + sale.id
+  const run = async (fn) => {
+    setMsg('')
+    try {
+      const r = await fn()
+      setMsg(r === 'saved' ? t('savedToDownloads') : '')
+    } catch (e) {
+      console.error(e)
+      setMsg(t('fileError'))
     }
   }
 
   return (
     <Modal onClose={onClose}>
       <h2>{t('receipt')}</h2>
-      <div className="receipt-wrap"><canvas ref={canvas} className="receipt-canvas" /></div>
-      <div className="row" style={{ marginTop: 10 }}>
-        <button className="btn ghost" onClick={share}>{t('share')}</button>
-        <button className="btn ghost" onClick={download}>{t('download')}</button>
-        <button className="btn ghost" onClick={() => window.print()}>{t('printOther')}</button>
+      <div className="seg">
+        <button className={mode === 'colour' ? 'on' : ''} onClick={() => setMode('colour')}>{t('modeColour')}</button>
+        <button className={mode === 'print' ? 'on' : ''} onClick={() => setMode('print')}><Icon name="printer" size={18} /> {t('modePrint')}</button>
       </div>
-      <button className="btn primary wide" disabled={printer.status === 'printing'} onClick={() => printer.print(sale, shop)}>
-        <Icon name="receipt" size={20} /> {printer.status === 'printing' ? t('printing') : t('printBt')}
-      </button>
-      {printer.status !== 'idle' && printer.status !== 'printing' && (
-        <p className={printer.status === 'ok' ? 'okmsg' : 'err'}>
-          {printer.status === 'ok' ? t('printed') : printer.status === 'setup' ? t('printSetup') : printer.status === 'unsupported' ? t('printOnlyApp') : t(printer.errKey)}
-        </p>
+      <div className="receipt-wrap"><canvas ref={canvas} className="receipt-canvas" /></div>
+      {mode === 'colour' ? (
+        <div className="row" style={{ marginTop: 10 }}>
+          <button className="btn ghost" onClick={() => run(() => shareImage(canvas.current, filename + '.png', t('share')))}>{t('share')}</button>
+          <button className="btn ghost" onClick={() => run(() => downloadImage(canvas.current, filename + '.png'))}>{t('download')}</button>
+          <button className="btn ghost" onClick={() => run(() => savePdf(canvas.current, filename + '.pdf', t('share')))}>{t('printOther')}</button>
+        </div>
+      ) : (
+        <>
+          <button className="btn primary wide" disabled={printer.status === 'printing'} onClick={() => printer.print(sale, shop)}>
+            <Icon name="receipt" size={20} /> {printer.status === 'printing' ? t('printing') : t('printBt')}
+          </button>
+          {printer.status !== 'idle' && printer.status !== 'printing' && (
+            <p className={printer.status === 'ok' ? 'okmsg' : 'err'}>
+              {printer.status === 'ok' ? t('printed') : printer.status === 'setup' ? t('printSetup') : printer.status === 'unsupported' ? t('printOnlyApp') : t(printer.errKey)}
+            </p>
+          )}
+        </>
       )}
+      {msg && <p className={msg === t('fileError') ? 'err' : 'okmsg'} role="status">{msg}</p>}
       {onRefund && !sale.voided && (
         <button className="btn ghost wide" onClick={() => setRefunding(true)}>{t('refund')}</button>
       )}

@@ -8,7 +8,7 @@ export default function TabBar({ tabs, tab, onChange, cartCount }) {
   return (
     <nav className="tabs">
       {tabs.map((id) => (
-        <button key={id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => onChange(id)}>
+        <button key={id} data-tab={id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => onChange(id)}>
           <span className="tab-ico">
             <Icon name={ICONS[id]} size={23} />
             {id === 'sell' && cartCount > 0 && tab !== 'sell' && <b className="tab-badge">{cartCount}</b>}

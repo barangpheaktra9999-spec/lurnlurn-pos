@@ -118,14 +118,14 @@ export default function SellScreen({ products, cart, settings, user, shift, shif
   return (
     <>
       <div className="toolbar">
-        <label className="search">
+        <label className="search" data-tour="search">
           <Icon name="search" size={19} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
           {query && <button type="button" aria-label={t('close')} onClick={() => setQuery('')}><Icon name="x" size={16} /></button>}
         </label>
-        <button className="icon-btn scan" aria-label={t('scan')} onClick={() => setScanning(true)}><Icon name="scan" size={22} /></button>
-        <button className="icon-btn scan" aria-label={t('quickSell')} onClick={() => setQuick(true)}><Icon name="plus" size={22} /></button>
-        <button className="icon-btn scan holds" aria-label={t('heldBills')} onClick={() => setShowHolds(true)}>
+        <button data-tour="scan" className="icon-btn scan" aria-label={t('scan')} onClick={() => setScanning(true)}><Icon name="scan" size={22} /></button>
+        <button data-tour="quick" className="icon-btn scan" aria-label={t('quickSell')} onClick={() => setQuick(true)}><Icon name="plus" size={22} /></button>
+        <button data-tour="holds" className="icon-btn scan holds" aria-label={t('heldBills')} onClick={() => setShowHolds(true)}>
           <Icon name="pause" size={22} />
           {holdsApi.holds.length > 0 && <b className="mini-badge">{holdsApi.holds.length}</b>}
         </button>

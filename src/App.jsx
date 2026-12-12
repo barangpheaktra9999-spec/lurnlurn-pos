@@ -125,8 +125,8 @@ export default function App() {
               data={{ exportAll: salesApi.exportAll, allSales: salesApi.allSales, restoreAll: salesApi.restoreAll }}
             />}
         </main>
-        {(tourOpen || (settings.tourSeen !== TOUR_VERSION && shiftApi.shift !== undefined)) && (
-          <Tour isOwner={auth.isOwner} onClose={() => { setTourOpen(false); setSetting('tourSeen', TOUR_VERSION) }} />
+        {(tourOpen || (settings.tourSeen !== TOUR_VERSION && !!shiftApi.shift)) && (
+          <Tour isOwner={auth.isOwner} goTab={setTab} onClose={() => { setTourOpen(false); setSetting('tourSeen', TOUR_VERSION) }} />
         )}
         {updateOpen && update.available && (
           <UpdateModal latest={update.available} onLater={() => { update.dismiss(); setUpdateOpen(false) }} onClose={() => setUpdateOpen(false)} />
@@ -149,13 +149,11 @@ export default function App() {
   return (
     <LangContext.Provider value={{ lang, t }}>
       <div className={'phone' + (settings.bigText ? ' big' : '')} lang={lang}>
-        <div className={'banner' + (online ? '' : ' off')} role="status">
-          {online ? t('statusOnline') : t('statusOffline')}
-        </div>
-        <header className={'top' + (auth.user ? '' : ' bare')}>
+        {!online && <div className="banner off" role="status">{t('statusOffline')}</div>}
+        <header className={'top' + (auth.user ? '' : ' bare') + (online ? ' safe' : '')}>
           {auth.user ? (
             <div className="brand">
-              <Logo size={38} />
+              <span className="logo-tile"><Logo size={30} /></span>
               <div className="brand-text">
                 <div className="brand-name">{settings.shopName}</div>
                 <h1>{t(titles[current])}</h1>
@@ -164,10 +162,10 @@ export default function App() {
           ) : <span />}
           <div className="top-actions">
             <button className="lang" onClick={() => setSetting('lang', lang === 'km' ? 'en' : 'km')} aria-label={t('language')}>
-              <Icon name="globe" size={17} /> {t('langButton')}
+              <span className={lang === 'km' ? 'on' : ''}>ខ្មែរ</span><span className={lang === 'en' ? 'on' : ''}>EN</span>
             </button>
             {auth.user && (
-              <button className="bell" aria-label={t('notifications')} onClick={() => setInboxOpen(true)}>
+              <button data-tour="bell" className="bell" aria-label={t('notifications')} onClick={() => setInboxOpen(true)}>
                 <Icon name="bell" size={22} />
                 {inbox.unread > 0 && <span className="badge">{inbox.unread > 9 ? '9+' : inbox.unread}</span>}
               </button>
@@ -175,6 +173,7 @@ export default function App() {
             {auth.user && (
               <button className="me" aria-label={t('tabSettings')} onClick={() => setTab('settings')}>
                 <Avatar name={auth.user.name} size={40} round />
+                <i className={'status-dot' + (online ? '' : ' off')} title={online ? t('statusOnline') : t('statusOffline')} />
               </button>
             )}
           </div>

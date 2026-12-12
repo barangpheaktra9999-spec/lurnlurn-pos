@@ -12,13 +12,14 @@ export default function CustomerPicker({ customers, currentId, onPick, onAdd, on
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [note, setNote] = useState('')
   const [err, setErr] = useState('')
 
   const shown = customers.filter((c) => !q.trim() || c.name.toLowerCase().includes(q.trim().toLowerCase()) || c.phone.includes(q.trim()))
 
   async function create() {
     try {
-      onPick(await onAdd({ name, phone }))
+      onPick(await onAdd({ name, phone, note }))
     } catch {
       setErr(t('nameNeeded'))
     }
@@ -33,6 +34,8 @@ export default function CustomerPicker({ customers, currentId, onPick, onAdd, on
           <input id="cname" className="field" value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
           <label htmlFor="cphone">{t('phoneNumber')}</label>
           <input id="cphone" className="field" inputMode="tel" value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} />
+          <label htmlFor="cnote">{t('note')}</label>
+          <input id="cnote" className="field" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
           {err && <p className="err">{err}</p>}
           <div className="row">
             <button className="btn ghost" onClick={() => setAdding(false)}>{t('cancel')}</button>

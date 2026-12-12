@@ -13,9 +13,10 @@ export function watchCustomerTx(customerId, onChange) {
   return () => sub.unsubscribe()
 }
 
-const cleanCustomer = ({ name, phone, note }) => ({
+const cleanCustomer = ({ name, phone, address, note }) => ({
   name: String(name || '').trim().slice(0, 60),
   phone: String(phone || '').replace(/[^\d+ ]/g, '').slice(0, 20),
+  address: String(address || '').trim().slice(0, 120),
   note: String(note || '').trim().slice(0, 200),
 })
 

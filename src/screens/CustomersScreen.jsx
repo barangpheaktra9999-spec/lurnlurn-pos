@@ -17,13 +17,15 @@ function CustomerSheet({ customer, user, api, onClose }) {
   const tx = useCustomerTx(customer.id)
   const [name, setName] = useState(customer.name)
   const [phone, setPhone] = useState(customer.phone)
+  const [address, setAddress] = useState(customer.address || '')
+  const [note, setNote] = useState(customer.note || '')
   const [paying, setPaying] = useState(false)
   const [amount, setAmount] = useState('')
   const [err, setErr] = useState('')
   const cents = parseCents(amount)
 
   async function saveInfo() {
-    try { await api.updateCustomer(customer.id, { name, phone }); onClose() } catch { setErr(t('nameNeeded')) }
+    try { await api.updateCustomer(customer.id, { name, phone, address, note }); onClose() } catch { setErr(t('nameNeeded')) }
   }
   async function remove() {
     try {
@@ -61,6 +63,10 @@ function CustomerSheet({ customer, user, api, onClose }) {
       <input id="cn" className="field" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
       <label htmlFor="cp">{t('phoneNumber')}</label>
       <input id="cp" className="field" inputMode="tel" value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} />
+      <label htmlFor="ca">{t('address')}</label>
+      <input id="ca" className="field" value={address} maxLength={120} onChange={(e) => setAddress(e.target.value)} />
+      <label htmlFor="cm">{t('note')}</label>
+      <input id="cm" className="field" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
       {err && <p className="err">{err}</p>}
       <div className="card-title" style={{ marginTop: 14 }}>{t('history')}</div>
       <div className="txlist">
@@ -87,6 +93,8 @@ export default function CustomersScreen({ api, user }) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [address, setAddress] = useState('')
+  const [note, setNote] = useState('')
   const [err, setErr] = useState('')
 
   const list = api.customers.filter((c) => !q.trim() || c.name.toLowerCase().includes(q.trim().toLowerCase()) || c.phone.includes(q.trim()))
@@ -94,8 +102,8 @@ export default function CustomersScreen({ api, user }) {
 
   async function create() {
     try {
-      await api.addCustomer({ name, phone })
-      setAdding(false); setName(''); setPhone(''); setErr('')
+      await api.addCustomer({ name, phone, address, note })
+      setAdding(false); setName(''); setPhone(''); setAddress(''); setNote(''); setErr('')
     } catch { setErr(t('nameNeeded')) }
   }
 
@@ -131,6 +139,10 @@ export default function CustomersScreen({ api, user }) {
           <input id="nn" className="field" value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
           <label htmlFor="np">{t('phoneNumber')}</label>
           <input id="np" className="field" inputMode="tel" value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} />
+          <label htmlFor="na">{t('address')}</label>
+          <input id="na" className="field" value={address} maxLength={120} onChange={(e) => setAddress(e.target.value)} />
+          <label htmlFor="nm">{t('note')}</label>
+          <input id="nm" className="field" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
           {err && <p className="err">{err}</p>}
           <div className="row">
             <button className="btn ghost" onClick={() => setAdding(false)}>{t('cancel')}</button>
